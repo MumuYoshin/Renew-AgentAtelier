@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_touch_physics.dart';
+import 'package:renew_atelier/src/character_touch_physics.dart';
 
 void main() {
   Offset continuous(Offset velocity, int fps, {double seconds = 1}) {

@@ -6,14 +6,14 @@ import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_avatar.dart';
-import 'package:ryza_chat_mvp/src/character_camera.dart';
-import 'package:ryza_chat_mvp/src/character_loading_indicator.dart';
-import 'package:ryza_chat_mvp/src/character_runtime_profile.dart';
-import 'package:ryza_chat_mvp/src/local_skin_store.dart';
-import 'package:ryza_chat_mvp/src/protected_character_assets.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_avatar.dart';
+import 'package:renew_atelier/src/character_camera.dart';
+import 'package:renew_atelier/src/character_loading_indicator.dart';
+import 'package:renew_atelier/src/character_runtime_profile.dart';
+import 'package:renew_atelier/src/local_skin_store.dart';
+import 'package:renew_atelier/src/protected_character_assets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

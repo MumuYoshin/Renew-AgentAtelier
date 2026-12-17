@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_expression.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_expression.dart';
 
 CharacterMotionGroup motion(
   String id, {

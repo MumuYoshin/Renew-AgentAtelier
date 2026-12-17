@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/chat_segments.dart';
-import 'package:ryza_chat_mvp/src/character_state.dart';
-import 'package:ryza_chat_mvp/src/speech_planner.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/chat_segments.dart';
+import 'package:renew_atelier/src/character_state.dart';
+import 'package:renew_atelier/src/speech_planner.dart';
 
 void main() {
   test('saved sadness survives speech planning fallback and delivery cues', () {

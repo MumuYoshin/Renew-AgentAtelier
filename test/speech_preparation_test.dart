@@ -2,24 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
-import 'package:ryza_chat_mvp/src/fish_mcp_protocol.dart';
-import 'package:ryza_chat_mvp/src/speech_preparation.dart';
-import 'package:ryza_chat_mvp/src/tts_audio_quality.dart';
-import 'package:ryza_chat_mvp/src/tts_duration_guard.dart';
-
-FishMcpException _invalidClip(
-  String code, {
-  bool unknown = false,
-  int? status,
-}) => FishMcpException(
-  stage: 'audio_validation',
-  code: code,
-  message: 'A returned clip failed local validation',
-  status: status,
-  outcomeUnknown: unknown,
-  generationSubmitted: true,
-);
+import 'package:renew_atelier/src/audio_envelope.dart';
+import 'package:renew_atelier/src/speech_preparation.dart';
+import 'package:renew_atelier/src/tts_audio_quality.dart';
+import 'package:renew_atelier/src/tts_duration_guard.dart';
 
 const _overlong = TtsAudioTooLongException(
   actual: Duration(seconds: 71),
@@ -167,55 +153,14 @@ void main() {
         ),
         isTrue,
       );
-      for (final code in [
-        'audio_too_long',
-        'audio_decode_failed',
-        'audio_silent',
-      ]) {
-        expect(isRejectedSpeechAudio(_invalidClip(code)), isTrue, reason: code);
-      }
     });
 
     test(
-      'does not turn billing or authorization errors into skippable clips',
-      () {
-        for (final status in [401, 402, 403, 429, 500]) {
-          final failure = FishMcpException(
-            stage: 'studio_generate',
-            code: status == 402 ? 'insufficient_credits' : 'service_error',
-            status: status,
-            message: 'Request rejected',
-            generationSubmitted: true,
-          );
-          expect(
-            isRejectedSpeechAudio(failure),
-            isFalse,
-            reason: 'HTTP $status',
-          );
-        }
-        expect(
-          isRejectedSpeechAudio(_invalidClip('audio_silent', status: 402)),
-          isFalse,
-        );
-      },
-    );
-
-    test(
-      'transport, timeout and uncertain outcomes stop the generation flow',
+      'transport and timeout errors stop the generation flow',
       () {
         final errors = <Object>[
           const SocketException('network interrupted'),
           TimeoutException('transport timeout'),
-          FishMcpException(
-            stage: 'transport',
-            code: 'audio_decode_failed',
-            message: 'No reliable completion result',
-            outcomeUnknown: true,
-            generationSubmitted: true,
-          ),
-          _invalidClip('audio_too_long', unknown: true),
-          _invalidClip('audio_decode_failed', unknown: true),
-          _invalidClip('audio_silent', unknown: true),
         ];
         for (final error in errors) {
           expect(isRejectedSpeechAudio(error), isFalse, reason: '$error');
@@ -231,14 +176,8 @@ void main() {
             'unrecognized_quality_error',
             'Unknown',
           ),
-          _invalidClip('unknown_validation_failure'),
           Exception('audio_too_long'),
           StateError('audio_silent'),
-          FishMcpException(
-            stage: 'cancelled',
-            code: 'request_cancelled',
-            message: 'Playback cancelled',
-          ),
         ];
         for (final error in errors) {
           expect(isRejectedSpeechAudio(error), isFalse, reason: '$error');
@@ -256,7 +195,12 @@ void main() {
         budget.accepted();
         expect(budget.shouldSkip(_silent), isTrue);
         budget.accepted();
-        expect(budget.shouldSkip(_invalidClip('audio_decode_failed')), isTrue);
+        expect(
+          budget.shouldSkip(
+            const TtsAudioQualityException('audio_decode_failed', 'Decode'),
+          ),
+          isTrue,
+        );
       },
     );
 
@@ -264,20 +208,17 @@ void main() {
       final budget = SpeechRejectionBudget();
       expect(budget.shouldSkip(_overlong), isTrue);
       expect(budget.shouldSkip(_silent), isFalse);
-      expect(budget.shouldSkip(_invalidClip('audio_decode_failed')), isFalse);
+      expect(
+        budget.shouldSkip(
+          const TtsAudioQualityException('audio_decode_failed', 'Decode'),
+        ),
+        isFalse,
+      );
     });
 
-    test('unknown or possibly billable errors are never skipped', () {
+    test('unknown or timeout errors are never skipped', () {
       final errors = <Object>[
         TimeoutException('request outcome unknown'),
-        _invalidClip('audio_silent', unknown: true),
-        FishMcpException(
-          stage: 'studio_generate',
-          status: 402,
-          code: 'insufficient_credits',
-          message: 'Insufficient credits',
-          generationSubmitted: true,
-        ),
       ];
       for (final error in errors) {
         expect(SpeechRejectionBudget().shouldSkip(error), isFalse);

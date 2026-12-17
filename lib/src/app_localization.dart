@@ -13,14 +13,14 @@ extension AppLanguageData on AppLanguage {
       };
 
   String get nativeLabel => switch (this) {
-    AppLanguage.chinese => '中文',
+    AppLanguage.chinese => '繁體中文',
     AppLanguage.english => 'English',
     AppLanguage.japanese => '日本語',
   };
 
   String get promptLabel => switch (this) {
     AppLanguage.chinese =>
-      'Chinese (Simplified Chinese unless quoting a source)',
+      'Chinese (Traditional Chinese unless quoting a source)',
     AppLanguage.english => 'English',
     AppLanguage.japanese => 'Japanese',
   };
@@ -35,18 +35,18 @@ extension AppLanguageData on AppLanguage {
 extension TranslationLanguageData on TranslationLanguage {
   String label(AppLanguage uiLanguage) => switch (this) {
     TranslationLanguage.none => uiLanguage.text(
-      '不翻译',
+      '不翻譯',
       'Do not translate',
       '翻訳しない',
     ),
-    TranslationLanguage.chinese => '中文',
+    TranslationLanguage.chinese => '繁體中文',
     TranslationLanguage.english => 'English',
     TranslationLanguage.japanese => '日本語',
   };
 
   String? get promptLabel => switch (this) {
     TranslationLanguage.none => null,
-    TranslationLanguage.chinese => 'Chinese (Simplified Chinese)',
+    TranslationLanguage.chinese => 'Chinese (Traditional Chinese)',
     TranslationLanguage.english => 'English',
     TranslationLanguage.japanese => 'Japanese',
   };
@@ -55,11 +55,11 @@ extension TranslationLanguageData on TranslationLanguage {
 extension AppThemePreferenceData on AppThemePreference {
   String label(AppLanguage uiLanguage) => switch (this) {
     AppThemePreference.system => uiLanguage.text(
-      '跟随系统',
+      '跟隨系統',
       'System default',
       'システムに従う',
     ),
-    AppThemePreference.light => uiLanguage.text('浅色模式', 'Light', 'ライト'),
-    AppThemePreference.dark => uiLanguage.text('暗色模式', 'Dark', 'ダーク'),
+    AppThemePreference.light => uiLanguage.text('淺色模式', 'Light', 'ライト'),
+    AppThemePreference.dark => uiLanguage.text('深色模式', 'Dark', 'ダーク'),
   };
 }

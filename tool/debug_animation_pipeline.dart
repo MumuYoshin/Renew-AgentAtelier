@@ -16,15 +16,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spine_flutter/spine_flutter.dart' hide Color;
 
-import 'package:ryza_chat_mvp/src/ai_services.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/character_camera.dart';
-import 'package:ryza_chat_mvp/src/character_spine_view.dart';
-import 'package:ryza_chat_mvp/src/chat_screen.dart';
-import 'package:ryza_chat_mvp/src/glass_ui.dart';
-import 'package:ryza_chat_mvp/src/local_skin_store.dart';
-import 'package:ryza_chat_mvp/src/runtime_log.dart';
+import 'package:renew_atelier/src/ai_services.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/character_camera.dart';
+import 'package:renew_atelier/src/character_spine_view.dart';
+import 'package:renew_atelier/src/chat_screen.dart';
+import 'package:renew_atelier/src/glass_ui.dart';
+import 'package:renew_atelier/src/local_skin_store.dart';
+import 'package:renew_atelier/src/runtime_log.dart';
 
 Future<void> main() async {
   if (!kDebugMode) {

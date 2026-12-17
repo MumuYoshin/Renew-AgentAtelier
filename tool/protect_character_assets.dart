@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:ryza_chat_mvp/src/protected_asset_format.dart';
-import 'package:ryza_chat_mvp/src/character_idle_behavior.dart';
+import 'package:renew_atelier/src/protected_asset_format.dart';
+import 'package:renew_atelier/src/character_idle_behavior.dart';
 
 Future<void> main(List<String> arguments) async {
   final project = Directory.current.absolute;

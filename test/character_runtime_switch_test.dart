@@ -2,9 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/character_runtime_profile.dart';
-import 'package:ryza_chat_mvp/src/mimo_tts_config.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/character_runtime_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -70,8 +69,6 @@ void main() {
       expect(controller.localSaveSlots[0], isNull);
       expect(controller.fishAudioReferenceId, isEmpty);
       expect(controller.fishAudioAsmrReferenceId, isEmpty);
-      expect(controller.fishMcpVoice, isEmpty);
-      expect(controller.fishMcpAsmrVoice, isEmpty);
       expect(controller.usesBuiltInCharacterWorld, isFalse);
       final neutralPrompt = controller.buildCharacterPrompt();
       expect(neutralPrompt, contains('主角：'));
@@ -161,7 +158,6 @@ void main() {
       expect(restored.buildUserReplySuggestionPrompt(), contains('不要扮演当前角色'));
       expect(restored.buildUserReplySuggestionPrompt(), isNot(contains('莱莎')));
       expect(restored.buildUserReplySuggestionPrompt(), isNot(contains('苏菲')));
-      expect(restored.worldTravelCatalog.destinations, isEmpty);
     },
   );
 
@@ -181,83 +177,4 @@ void main() {
       isEmpty,
     );
   });
-
-  test(
-    'MiMo local references survive character switching and restart',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final controller = await AppController.load();
-      controller.configureMimoTts(
-        config: const MimoTtsConfig(
-          referencePath: 'C:/private/ryza.wav',
-          referenceName: 'ryza.wav',
-        ),
-        enabled: true,
-        emotionIntensity: TtsEmotionIntensity.natural,
-        cueDensity: TtsCueDensity.normal,
-        previewText: '试音',
-      );
-
-      await controller.setActiveCharacter(CharacterRuntimeIds.sophie);
-      controller.configureMimoTts(
-        config: const MimoTtsConfig(
-          referencePath: 'C:/private/sophie.wav',
-          referenceName: 'sophie.wav',
-        ),
-        enabled: true,
-        emotionIntensity: TtsEmotionIntensity.natural,
-        cueDensity: TtsCueDensity.normal,
-        previewText: '试音',
-      );
-      final exportedTts =
-          (controller.exportData()['preferences']
-                  as Map<String, dynamic>)['mimoTts']
-              as Map<String, dynamic>;
-      expect(exportedTts.containsKey('referencePath'), isFalse);
-      await controller.saveToLocalSlot(0);
-      await controller.loadFromLocalSlot(0);
-      expect(controller.mimoTts.referencePath, 'C:/private/sophie.wav');
-
-      await controller.setActiveCharacter(CharacterRuntimeIds.ryza);
-      expect(controller.mimoTts.referencePath, 'C:/private/ryza.wav');
-      await controller.setActiveCharacter(CharacterRuntimeIds.sophie);
-      expect(controller.mimoTts.referencePath, 'C:/private/sophie.wav');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      controller.dispose();
-
-      final restored = await AppController.load();
-      addTearDown(restored.dispose);
-      expect(restored.activeCharacterId, CharacterRuntimeIds.sophie);
-      expect(restored.mimoTts.referencePath, 'C:/private/sophie.wav');
-    },
-  );
-
-  test(
-    'CosyVoice profiles stay separate across characters and restart',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final controller = await AppController.load();
-      controller.configureLocalTts(enabled: true);
-      controller.setLocalTtsVoiceProfileId('ryza-clone');
-
-      await controller.setActiveCharacter(CharacterRuntimeIds.sophie);
-      expect(controller.localTtsVoiceProfileId, isEmpty);
-      controller.configureLocalTts(enabled: true);
-      controller.setLocalTtsVoiceProfileId('sophie-clone');
-
-      await controller.setActiveCharacter(CharacterRuntimeIds.ryza);
-      expect(controller.localTtsVoiceProfileId, 'ryza-clone');
-      await controller.setActiveCharacter(CharacterRuntimeIds.sophie);
-      expect(controller.localTtsVoiceProfileId, 'sophie-clone');
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      controller.dispose();
-
-      final restored = await AppController.load();
-      addTearDown(restored.dispose);
-      expect(restored.activeCharacterId, CharacterRuntimeIds.sophie);
-      expect(restored.localTtsVoiceProfileId, 'sophie-clone');
-      await restored.setActiveCharacter(CharacterRuntimeIds.ryza);
-      expect(restored.localTtsVoiceProfileId, 'ryza-clone');
-    },
-  );
 }

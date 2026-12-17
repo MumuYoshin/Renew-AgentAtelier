@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/soundscape_controller.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/soundscape_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

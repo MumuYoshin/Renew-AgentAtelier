@@ -10,10 +10,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/memory_timeline.dart';
-import 'package:ryza_chat_mvp/src/settings_detail_page.dart';
-import 'package:ryza_chat_mvp/src/settings_screen.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/memory_timeline.dart';
+import 'package:renew_atelier/src/settings_detail_page.dart';
+import 'package:renew_atelier/src/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -88,112 +88,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
   }
 
-  Future<void> openQwen(WidgetTester tester, {bool legacyClone = false}) async {
-    await setup(tester, SettingsSection.audio);
-    await tapVisible(tester, find.text('百炼 Qwen-TTS'));
-    if (legacyClone) {
-      // Explicit custom targets retain the former file-based compatibility UI.
-      await tester.enterText(
-        find.byKey(const ValueKey('qwen-clone-model')),
-        'legacy-custom-vc',
-      );
-      await tester.pump();
-      await tester.ensureVisible(find.text('选择音频'));
-    }
-    await tester.pumpAndSettle();
-  }
-
   Future<void> invokeButton(WidgetTester tester, Finder button) async {
     // Keep the returned Future so a late result must finish without an error.
     final callback = tester.widget<OutlinedButton>(button).onPressed!;
     await (callback as dynamic)();
-  }
-
-  for (final stage in ['picker', 'read']) {
-    testWidgets('Qwen reference $stage completion after returning is ignored', (
-      tester,
-    ) async {
-      await openQwen(tester, legacyClone: true);
-      final picked = Completer<List<PlatformFile>>();
-      final bytes = Completer<Uint8List>();
-      final fake = _FilePicker(pickMany: () => picked.future);
-      final original = FilePickerPlatform.instance;
-      FilePickerPlatform.instance = fake;
-      addTearDown(() => FilePickerPlatform.instance = original);
-      final action = invokeButton(
-        tester,
-        find.widgetWithText(OutlinedButton, '选择音频'),
-      );
-      if (stage == 'read') {
-        picked.complete([_MemoryFile('voice.wav', read: () => bytes.future)]);
-        await tester.pump();
-      }
-      await tester.tap(find.byKey(const ValueKey('settings-detail-back')));
-      await tester.pumpAndSettle();
-      expect(find.byType(SettingsDetailPage), findsNothing);
-      if (stage == 'picker') {
-        picked.complete([_MemoryFile('voice.wav')]);
-      } else {
-        bytes.complete(Uint8List.fromList([1, 2, 3]));
-      }
-      await action;
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final success in [true, false]) {
-    testWidgets(
-      'Qwen clone ${success ? 'success' : 'error'} after Cancel leaves category intact',
-      (tester) async {
-        await openQwen(tester);
-        await tester.enterText(
-          find.byKey(const ValueKey('qwen-endpoint')),
-          'https://test-workspace.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer',
-        );
-        await tester.enterText(
-          find.byKey(const ValueKey('qwen-reference-url')),
-          'https://audio.example/reference.wav',
-        );
-        await tester.pump();
-        final response = Completer<http.Response>();
-        var requests = 0;
-        final client = MockClient((request) {
-          requests++;
-          expect(
-            request.url.toString(),
-            'https://test-workspace.cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/customization',
-          );
-          expect(
-            (jsonDecode(request.body) as Map)['model'],
-            'voice-enrollment',
-          );
-          return response.future;
-        });
-        addTearDown(client.close);
-        final action = http.runWithClient(
-          () => invokeButton(
-            tester,
-            find.widgetWithText(OutlinedButton, '创建音色并自动回填 Voice ID'),
-          ),
-          () => client,
-        );
-        await tester.pump();
-        expect(requests, 1);
-        await tester.tap(find.text('取消'));
-        await tester.pumpAndSettle();
-        response.complete(
-          success
-              ? http.Response('{"output":{"voice_id":"test-clone"}}', 200)
-              : http.Response('{"message":"test rejection"}', 400),
-        );
-        await action;
-        await tester.pump();
-        expect(find.byType(SettingsDetailPage), findsNothing);
-        expect(find.text('百炼 Qwen-TTS'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
   }
 
   for (final success in [true, false]) {

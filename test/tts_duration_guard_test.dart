@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
-import 'package:ryza_chat_mvp/src/tts_duration_guard.dart';
+import 'package:renew_atelier/src/audio_envelope.dart';
+import 'package:renew_atelier/src/tts_duration_guard.dart';
 
 void main() {
   group('decoded duration', () {

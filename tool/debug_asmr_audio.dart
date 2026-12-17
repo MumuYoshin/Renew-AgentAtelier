@@ -12,9 +12,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/speech_loudness.dart';
-import 'package:ryza_chat_mvp/src/speech_file_playback.dart';
-import 'package:ryza_chat_mvp/src/tts_spatial_settings.dart';
+import 'package:renew_atelier/src/speech_loudness.dart';
+import 'package:renew_atelier/src/speech_file_playback.dart';
+import 'package:renew_atelier/src/tts_spatial_settings.dart';
 
 void main() {
   if (!kDebugMode) throw StateError('Audio diagnostics require a debug build.');

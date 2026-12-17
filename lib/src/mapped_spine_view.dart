@@ -250,8 +250,7 @@ class _MappedSpineViewState extends State<MappedSpineView> {
   void initState() {
     super.initState();
     _controller = SpineWidgetController(
-      maxDeltaTime: 0.05,
-      onBeforeApplyAnimation: (_) {
+      onBeforeUpdateWorldTransforms: (_) {
         final entry = _mouth;
         if (entry != null) {
           final energy = widget.speaking

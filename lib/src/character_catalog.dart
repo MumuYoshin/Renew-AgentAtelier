@@ -137,57 +137,7 @@ class CharacterCatalog {
   };
 
   static Future<CharacterCatalog> load() async {
-    final files = await Future.wait([
-      rootBundle.loadString('assets/data/runtime_prompts.json'),
-      rootBundle.loadString('assets/world_map/npc_placement.json'),
-    ]);
-    final runtime = jsonDecode(files[0]) as Map<String, dynamic>;
-    final placement = jsonDecode(files[1]) as Map<String, dynamic>;
-    final characterJson = runtime['characters'] as Map<String, dynamic>;
-    final profiles = <String, CharacterProfile>{};
-    for (final entry in characterJson.entries) {
-      final data = entry.value as Map<String, dynamic>;
-      final aliases = (data['aliases'] as List<dynamic>? ?? const [])
-          .whereType<String>()
-          .toList(growable: false);
-      profiles[entry.key] = CharacterProfile(
-        id: entry.key,
-        names: CharacterNames(
-          chinese: data['display_name'] as String? ?? entry.key,
-          english: aliases.length > 2 ? aliases[2] : entry.key,
-          japanese: aliases.length > 3 ? aliases[3] : entry.key,
-        ),
-        avatarFile: data['avatar_file'] as String? ?? '${entry.key}.png',
-        systemPrompt: data['system_prompt'] as String? ?? '',
-        aliases: List<String>.unmodifiable(aliases),
-      );
-    }
-    final placements = (placement['npcs'] as List<dynamic>? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map((data) {
-          final rawId = (data['id'] as String? ?? '').replaceFirst('npc_', '');
-          final move = data['move'] as Map<String, dynamic>? ?? const {};
-          return _NpcPlacement(
-            characterId: _placementAliases[rawId] ?? rawId,
-            resolveOrder: data['resolveOrder'] as int? ?? 999,
-            bases: (data['bases'] as List<dynamic>? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .map(
-                  (base) => _NpcBase(
-                    areaId: base['areaId'] as String?,
-                    fieldId: base['fieldId'] as String?,
-                    stageId: base['stageId'] as String?,
-                    pct: (base['pct'] as num? ?? 0).toDouble(),
-                  ),
-                )
-                .toList(growable: false),
-            areaMove: (move['area'] as num? ?? 0).toDouble(),
-            fieldMove: (move['field'] as num? ?? 0).toDouble(),
-            stageMove: (move['stage'] as num? ?? 0).toDouble(),
-          );
-        })
-        .toList(growable: false);
-    final catalog = CharacterCatalog._(profiles, placements);
+    final catalog = CharacterCatalog.empty();
     current = catalog;
     return catalog;
   }

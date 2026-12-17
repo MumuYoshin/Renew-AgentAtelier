@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/update/update_build_config.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_format.dart';
+import 'package:renew_atelier/src/update/update_build_config.dart';
+import 'package:renew_atelier/src/protected_asset_format.dart';
 
 void main() {
   final config = {

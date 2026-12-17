@@ -4,7 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
 
 Map<String, dynamic> session(String id, {String text = 'hello'}) => {
   'format': 'agent-atelier-model-session',

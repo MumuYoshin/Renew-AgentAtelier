@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/legacy_data_converter.dart';
+import 'package:renew_atelier/src/legacy_data_converter.dart';
 
 void main() {
   test('sanitizes API keys and binary payloads', () {

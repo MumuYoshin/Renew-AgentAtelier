@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/continuous_asmr_script.dart';
-import 'package:ryza_chat_mvp/src/dialogue_language_guard.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/continuous_asmr_script.dart';
+import 'package:renew_atelier/src/dialogue_language_guard.dart';
 
 const _japanese = '今日はゆっくり休もうね。一緒に静かな雨の音を聞いていよう。';
 const _chinese = '现在我们一起慢慢休息吧。你可以听听窗边轻柔的雨声。';

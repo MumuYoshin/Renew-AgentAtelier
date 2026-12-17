@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/retry_policy.dart';
+import 'package:renew_atelier/src/retry_policy.dart';
 
 void main() {
   test('network errors are retried and can recover', () async {

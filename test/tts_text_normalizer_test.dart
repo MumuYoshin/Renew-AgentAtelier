@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/tts_text_normalizer.dart';
+import 'package:renew_atelier/src/tts_text_normalizer.dart';
 
 void main() {
   test('compresses repeated punctuation without changing regular text', () {

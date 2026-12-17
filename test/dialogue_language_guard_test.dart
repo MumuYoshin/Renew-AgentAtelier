@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/dialogue_language_guard.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/dialogue_language_guard.dart';
 
 void main() {
   testWidgets(

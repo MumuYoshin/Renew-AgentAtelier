@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/chat_screen.dart';
+import 'package:renew_atelier/src/chat_screen.dart';
 
 void main() {
   test('panel stays within floating windows with keyboard and height lock', () {

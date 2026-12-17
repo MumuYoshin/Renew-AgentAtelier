@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_runtime_cache.dart';
+import 'package:renew_atelier/src/protected_asset_runtime_cache.dart';
 
 void main() {
   late Directory root;

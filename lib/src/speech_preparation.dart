@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'fish_mcp_protocol.dart';
 import 'tts_duration_guard.dart';
 
 /// Observe a prefetch error immediately, even while an earlier clip is playing.
@@ -120,8 +119,7 @@ class SpeechConcurrencyPolicy {
   static int limit(String provider) =>
       provider == 'local' || _limited.contains(provider) ? 1 : 2;
   static void observe(String provider, Object error) {
-    if ((error is FishMcpException && error.status == 429) ||
-        RegExp(r'\b429\b').hasMatch(error.toString())) {
+    if (RegExp(r'\b429\b').hasMatch(error.toString())) {
       _limited.add(provider);
     }
   }
@@ -132,16 +130,7 @@ class SpeechConcurrencyPolicy {
 bool isRejectedSpeechAudio(Object error) =>
     error is TtsAudioTooLongException ||
     (error is TtsAudioQualityException &&
-        const {'audio_decode_failed', 'audio_silent'}.contains(error.code)) ||
-    (error is FishMcpException &&
-        error.stage == 'audio_validation' &&
-        (error.status == null || error.status! < 400) &&
-        !error.outcomeUnknown &&
-        const {
-          'audio_too_long',
-          'audio_decode_failed',
-          'audio_silent',
-        }.contains(error.code));
+        const {'audio_decode_failed', 'audio_silent'}.contains(error.code));
 
 /// Permit one bad returned clip, then stop on a consecutive failure. A valid
 /// clip resets the streak; billing and uncertain results never advance it.

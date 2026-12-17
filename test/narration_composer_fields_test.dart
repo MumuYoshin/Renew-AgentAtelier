@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/narration_composer_fields.dart';
+import 'package:renew_atelier/src/narration_composer_fields.dart';
 
 void main() {
   testWidgets('long text scrolls inside each part without hiding siblings', (

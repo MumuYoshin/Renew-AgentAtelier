@@ -5,24 +5,18 @@ import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/alchemy_models.dart';
-import 'package:ryza_chat_mvp/src/alchemy_screen.dart';
-import 'package:ryza_chat_mvp/src/appearance_picker_page.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_avatar.dart';
-import 'package:ryza_chat_mvp/src/character_spine_view.dart';
-import 'package:ryza_chat_mvp/src/chat_screen.dart';
-import 'package:ryza_chat_mvp/src/local_live2d_store.dart';
-import 'package:ryza_chat_mvp/src/local_scene_store.dart';
-import 'package:ryza_chat_mvp/src/local_skin_store.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
-import 'package:ryza_chat_mvp/src/mission_screen.dart';
-import 'package:ryza_chat_mvp/src/protected_character_assets.dart';
-import 'package:ryza_chat_mvp/src/skin_import_controls.dart';
-import 'package:ryza_chat_mvp/src/shop_screen.dart';
-import 'package:ryza_chat_mvp/src/virtual_phone.dart';
-import 'package:ryza_chat_mvp/src/world_map_screen.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/appearance_picker_page.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_avatar.dart';
+import 'package:renew_atelier/src/character_spine_view.dart';
+import 'package:renew_atelier/src/chat_screen.dart';
+import 'package:renew_atelier/src/local_live2d_store.dart';
+import 'package:renew_atelier/src/local_scene_store.dart';
+import 'package:renew_atelier/src/local_skin_store.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
+import 'package:renew_atelier/src/protected_character_assets.dart';
+import 'package:renew_atelier/src/skin_import_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spine_flutter/spine_flutter.dart' hide Color;
 
@@ -80,15 +74,6 @@ void main() {
         'muted': false,
       },
     );
-    for (final path in [
-      'assets/images/virtual_phone/bg1.png',
-      'assets/images/virtual_phone/dynamic_island.png',
-      'assets/images/virtual_phone/signal_0.png',
-      'assets/images/virtual_phone/signal_4.png',
-      'assets/images/virtual_phone/battery_5.png',
-    ]) {
-      images[path] = ByteData.sublistView(await File(path).readAsBytes());
-    }
     messenger.setMockMessageHandler('flutter/assets', (message) async {
       final path = utf8.decode(
         message!.buffer.asUint8List(
@@ -179,7 +164,7 @@ void main() {
                 builder: (context, _) => ChatScreen(
                   controller: controller,
                   onMenuPressed: () {},
-                  onShopPressed: () {},
+                  onSettingsPressed: () {},
                   hideUi: false,
                   onCharacterReady: () => ready.value = true,
                 ),
@@ -269,47 +254,6 @@ void main() {
     return id;
   }
 
-  Future<void> openPhone(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.smartphone_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pump();
-  }
-
-  Future<void> expectWorldAppsUnconfigured(
-    WidgetTester tester,
-    String name,
-  ) async {
-    await openPhone(tester);
-    for (final app in [
-      VirtualPhoneApp.shop,
-      VirtualPhoneApp.worldMap,
-      VirtualPhoneApp.missions,
-    ]) {
-      await tester.tap(find.byKey(ValueKey('virtual-phone-app-${app.name}')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 550));
-      await tester.pump();
-      final placeholder = find.byKey(
-        ValueKey('model-world-unconfigured-${app.name}'),
-      );
-      expect(placeholder, findsOneWidget);
-      expect(tester.widget<Text>(placeholder).data, contains(name));
-      expect(find.byType(ShopScreen), findsNothing);
-      expect(find.byType(WorldMapScreen), findsNothing);
-      expect(find.byType(AlchemyScreen), findsNothing);
-      expect(find.byType(MissionScreen), findsNothing);
-      for (final leaked in ['莱莎', '苏菲', '库肯岛', '给莱莎的礼物', '和好券']) {
-        expect(find.textContaining(leaked), findsNothing);
-      }
-      expectNoModelRuntime(tester);
-      await tester.tap(find.byKey(const ValueKey('virtual-phone-back')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 550));
-      await tester.pump();
-    }
-  }
-
   testWidgets('no model releases the startup gate and still sends demo chat', (
     tester,
   ) async {
@@ -391,72 +335,6 @@ void main() {
     expectNoModelRuntime(tester);
   });
 
-  testWidgets('unbound phone world apps never open legacy world or shop data', (
-    tester,
-  ) async {
-    await mount(tester);
-    await expectWorldAppsUnconfigured(tester, '当前角色');
-  });
-
-  testWidgets('imported model phone apps use its own unconfigured world', (
-    tester,
-  ) async {
-    final id = await staticModel(tester, name: '橘');
-    final (controller, _) = await mount(tester, modelId: id);
-    expect(controller.activeModelId, id);
-    expect(controller.activeCharacterId, 'ryza');
-    expect(controller.usesBuiltInCharacterWorld, isFalse);
-    await expectWorldAppsUnconfigured(tester, '橘');
-  });
-
-  testWidgets(
-    'phone inventory opens for imported models and follows their data',
-    (tester) async {
-      final first = await staticModel(tester, name: '橘');
-      final second = await staticModel(tester, name: '星见');
-      final (controller, _) = await mount(tester, modelId: first);
-      controller.alchemyState = AlchemyState(
-        inventory: [
-          AlchemyItem(
-            instanceId: 'orange-apple',
-            templateId: 'uni',
-            customName: '橘的苹果',
-            quality: 50,
-            quantity: 2,
-            tagIds: const [],
-            acquiredAt: DateTime(2026),
-          ),
-        ],
-        history: const [],
-      );
-      await tester.runAsync(controller.flushModelSession);
-      await openPhone(tester);
-      expect(find.text('背包'), findsOneWidget);
-      expect(find.text('炼金工房'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('virtual-phone-app-alchemy')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 550));
-      await tester.pump();
-      expect(find.byType(AlchemyScreen), findsOneWidget);
-      expect(find.textContaining('橘的苹果'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('model-world-unconfigured-alchemy')),
-        findsNothing,
-      );
-      await tester.runAsync(() => controller.setCharacterAppearance(second));
-      await tester.pump();
-      expect(find.textContaining('橘的苹果'), findsNothing);
-      expect(find.byType(AlchemyScreen), findsOneWidget);
-      await tester.runAsync(() => controller.setCharacterAppearance(first));
-      await tester.pump();
-      expect(find.textContaining('橘的苹果'), findsOneWidget);
-      for (final name in ['莱莎', '苏菲']) {
-        expect(find.textContaining(name), findsNothing);
-      }
-      expectNoModelRuntime(tester);
-    },
-  );
-
   testWidgets(
     'same-owner model switches and rename refresh historical speaker names',
     (tester) async {
@@ -500,103 +378,4 @@ void main() {
       expectNoModelRuntime(tester);
     },
   );
-
-  testWidgets('virtual phone empty outfits page keeps a usable import card', (
-    tester,
-  ) async {
-    await mount(tester);
-    expect(importedCharacterAppearances('sophie'), isEmpty);
-    await tester.tap(find.byIcon(Icons.smartphone_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('virtual-phone-app-outfit')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
-    expect(find.byType(AppearancePickerPage), findsOneWidget);
-    expect(find.text('1 / 1'), findsOneWidget);
-    final importCard = find.byKey(const ValueKey('import-outfit-zip'));
-    expect(importCard.hitTestable(), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.byKey(const ValueKey('outfit-equip-button')),
-          )
-          .onPressed,
-      isNull,
-    );
-    await tester.tap(importCard);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump();
-    expect(find.text('导入资源'), findsOneWidget);
-    expectNoModelRuntime(tester);
-  });
-
-  testWidgets('a Sophie texture card loads its own character bundle', (
-    tester,
-  ) async {
-    final store = LocalSkinStore.instance;
-    final png = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=',
-    );
-    final archive = Archive();
-    final files = <String, List<int>>{
-      'custom.atlas': utf8.encode('custom.png\nsize:1,1\n'),
-      'custom.png': png,
-      'custom.skel': [...List.filled(8, 0), 7, ...ascii.encode('4.2.43'), 0],
-      'custom_gesture.json': utf8.encode(
-        '{"emotionalGesture":{"MotionGroups":[]}}',
-      ),
-    };
-    for (final entry in files.entries) {
-      archive.addFile(ArchiveFile.bytes(entry.key, entry.value));
-    }
-    final record = await tester.runAsync(() async {
-      final record = await store.importPackage(
-        Uint8List.fromList(ZipEncoder().encode(archive)),
-        characterId: 'sophie',
-      );
-      await store.importTexture(record['id']!, png, png);
-      return record;
-    });
-    final id = record!['id']!;
-    addTearDown(() {
-      store.skins.removeWhere((record) => record['id'] == id);
-      characterAppearances.removeWhere((appearance) => appearance.id == id);
-      ProtectedCharacterAssets.clearCache();
-    });
-    registerLocalSkinAppearances();
-    late Future<ProtectedCharacterAssetBundle> expectedFuture;
-    final bundle = await tester.runAsync(() {
-      expectedFuture = ProtectedCharacterAssets.bundleFor(
-        id,
-        characterId: 'sophie',
-      );
-      return expectedFuture;
-    });
-    await mount(tester);
-    await tester.tap(find.byIcon(Icons.smartphone_rounded));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const ValueKey('virtual-phone-app-outfit')));
-    await tester.pump();
-    final preview = tester.widget<FutureBuilder<ProtectedCharacterAssetBundle>>(
-      find.byType(FutureBuilder<ProtectedCharacterAssetBundle>),
-    );
-    // The actual phone card must reuse Sophie's cached loader, never the
-    // default Ryza namespace. Stop before rendering the header-only test rig.
-    expect(preview.future, same(expectedFuture));
-    await tester.pumpWidget(const SizedBox.shrink());
-    expect(
-      await bundle!.load('assets/character/sophie/$id/$id.skel'),
-      isA<ByteData>(),
-    );
-    await expectLater(
-      bundle.load('assets/character/ryza/$id/$id.skel'),
-      throwsFlutterError,
-    );
-    expect(tester.takeException(), isNull);
-  });
 }

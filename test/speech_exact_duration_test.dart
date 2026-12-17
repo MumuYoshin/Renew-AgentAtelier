@@ -2,11 +2,11 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
-import 'package:ryza_chat_mvp/src/speech_envelope_loader.dart';
-import 'package:ryza_chat_mvp/src/speech_loudness.dart';
-import 'package:ryza_chat_mvp/src/speech_spatial.dart';
-import 'package:ryza_chat_mvp/src/tts_spatial_settings.dart';
+import 'package:renew_atelier/src/audio_envelope.dart';
+import 'package:renew_atelier/src/speech_envelope_loader.dart';
+import 'package:renew_atelier/src/speech_loudness.dart';
+import 'package:renew_atelier/src/speech_spatial.dart';
+import 'package:renew_atelier/src/tts_spatial_settings.dart';
 
 Uint8List _wave({required int rate, required int frames, int channels = 1}) {
   final result = Uint8List(44 + frames * channels * 2);

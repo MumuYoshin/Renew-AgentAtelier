@@ -13,13 +13,9 @@ import 'android_companion_runtime.dart';
 import 'app_controller.dart';
 import 'app_localization.dart';
 import 'ai_services.dart';
-import 'qwen_tts_config.dart';
-import 'fish_mcp_protocol.dart';
-import 'fish_mcp_service.dart';
 import 'chat_segments.dart';
 import 'continuous_asmr_script.dart';
 import 'dialogue_language_guard.dart';
-import 'mimo_tts_client.dart';
 import 'glass_ui.dart';
 import 'runtime_log.dart';
 import 'speech_envelope_loader.dart';
@@ -31,8 +27,6 @@ import 'tts_duration_guard.dart';
 import 'tts_text_normalizer.dart';
 import 'tts_audio_quality.dart';
 import 'speech_preparation.dart';
-import 'local_tts_client.dart';
-import 'local_tts_models.dart';
 
 export 'continuous_asmr_script.dart';
 
@@ -74,11 +68,7 @@ String buildContinuousAsmrSystemPrompt(
       '一次写完本次要朗读的完整稿件，围绕用户主题自然发展并收束，'
       '原文目标约$targetChars字。不要输出提纲、编号、独立旁白段、分析或动作标签；'
       '不要要求用户回复，不重复开场。保持整段清晰连贯的耳语，舒缓自然，不编造现实感知。'
-      '${controller.ttsCueDensity == TtsCueDensity.off
-          ? ''
-          : controller.fishMcpUsesDrama3
-          ? 'Drama 3 发声使用[whisper]保持整段耳语，不用[soft]代替耳语，不在句末恢复普通发声。客户端统一设置每段的耳语基底，不逐句重复标签；需要局部强调才用[emphasis]或[stress]，少量[short pause]。只输出方括号标记，客户端会转换为官方成对标签，不输出尖括号、音素或多说话人标记。'
-          : '使用[whispering]保持整段耳语，不用[soft tone]代替耳语，不在句末恢复普通发声。客户端统一设置每段的耳语基底，不逐句重复标签，可少量[short pause]。'}'
+      '${controller.ttsCueDensity == TtsCueDensity.off ? '' : '使用[whispering]保持整段耳語，不用[soft tone]代替耳語，不在句末恢復普通發聲。客戶端統一設置每段的耳語基底，不逐句重複標籤，可少量[short pause]。'}'
       '耳语也要保持清晰连贯的文字发音，不要使用喘息、吸气、呼气、叹气或其他呼吸表演标签，不要把台词改写成呼吸音。'
       '台词中不要在省略号后添加独立喘息促音，如“……っ、”“…っ。”；普通词语和引述中的促音，如“待って”“……って言った”，照常保留。'
       '遵守服务商政策。${policy.promptInstruction}';
@@ -397,8 +387,6 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
                           'Audio ready; $_skippedAudio invalid clips skipped',
                           '準備完了・異常な音声 $_skippedAudio 件をスキップ',
                         )
-                : _synthesisError is FishMcpException
-                ? (_synthesisError! as FishMcpException).toString()
                 : _synthesisError is TtsAudioQualityException
                 ? t(
                     '音频准备失败：${(_synthesisError! as TtsAudioQualityException).message}；请重试',
@@ -713,38 +701,6 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
       if (key.isEmpty || (c.ttsProvider.requiresApiKey && voiceKey.isEmpty)) {
         throw const FormatException('API Key 未配置');
       }
-      if (c.ttsProvider == TtsProvider.fishAudioMcp) {
-        setState(
-          () => _status = t(
-            '正在恢复 Fish Audio MCP 连接…',
-            'Restoring Fish Audio MCP connection…',
-            'Fish Audio MCP 接続を復元中…',
-          ),
-        );
-        final connected = await FishMcpService.instance.restoreConnection();
-        ensureCurrent();
-        if (!connected) {
-          throw const FormatException(
-            'Fish Audio MCP 未恢复连接，请在语音设置中检查 OAuth 授权后重试。',
-          );
-        }
-      }
-      if (c.ttsProvider == TtsProvider.local) {
-        final readinessText = switch (languagePolicy.replyLanguage) {
-          AppLanguage.chinese => '你好。',
-          AppLanguage.japanese => 'こんにちは。',
-          AppLanguage.english => '',
-        };
-        if (readinessText.isEmpty) {
-          throw const FormatException('CosyVoice 3 当前只支持中文和日文台词');
-        }
-        if (!await LocalTtsModelStore.instance.isReadyFor(
-          readinessText,
-          languagePolicy.replyLanguage,
-        )) {
-          throw const FormatException('请先安装 CosyVoice 3 模型并选择可用音色');
-        }
-      }
 
       final now = DateTime.now();
       final plannedEnd = _timerEnabled
@@ -1037,9 +993,7 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
     final provider = c.ttsProvider;
     final requestedSpeed = c.fishAudioSpeed;
     var actualProvider = provider;
-    final playbackFormat = provider == TtsProvider.mimo || !Platform.isAndroid
-        ? 'wav'
-        : 'mp3';
+    final playbackFormat = !Platform.isAndroid ? 'wav' : 'mp3';
     final plainText = ttsText.replaceAll(RegExp(r'\[[^\]]*\]'), '');
     final emotionIntensity = c.ttsEmotionIntensity;
     final voiceDirection =
@@ -1053,81 +1007,9 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
         emotionIntensity,
         density: c.ttsCueDensity,
         asmr: true,
-        drama3: c.fishMcpUsesDrama3,
       ),
       asmr: true,
     );
-    Future<String> synthesizeMcp() async {
-      final voice = c.fishMcpVoiceForMode(asmr: true).trim();
-      final text = fishText;
-      final service = FishMcpService.instance;
-      final connected = service.isReady || await service.restoreConnection();
-      if (!_isCurrent(generation)) {
-        throw FishMcpException(
-          stage: 'cancelled',
-          code: 'request_cancelled',
-          message: 'ASMR 请求已取消，未提交生成。',
-        );
-      }
-      if (!connected) {
-        throw FishMcpException(
-          stage: 'connection',
-          code: 'oauth_restore_failed',
-          message: 'Fish Audio MCP 未恢复连接，请在语音设置中检查 OAuth 授权后重试。',
-        );
-      }
-      try {
-        return await service.synthesize(
-          isCurrent: () => _isCurrent(generation),
-          text: text,
-          voice: voice.isEmpty ? null : voice,
-          model: c.fishMcpModel.trim().isEmpty ? null : c.fishMcpModel.trim(),
-          language: switch (language) {
-            AppLanguage.chinese => 'zh',
-            AppLanguage.japanese => 'ja',
-            AppLanguage.english => 'en',
-          },
-          format: playbackFormat,
-          speed: requestedSpeed,
-        );
-      } on Object catch (error) {
-        RuntimeLog.instance.warning(
-          'TTS',
-          'Fish MCP ASMR 合成失败：${redactFishMcpText(error.toString())}',
-        );
-        if (!c.fishMcpAutoFallback ||
-            !(error is FishMcpException && error.allowsRestFallback)) {
-          rethrow;
-        }
-        final fallbackKey = await const SecretStore().readFishAudioKey();
-        if (!_isCurrent(generation)) rethrow;
-        final fallbackModel = c.fishMcpRestFallbackModel;
-        final fallbackVoice = c.fishAudioReferenceIdForMode(
-          asmr: true,
-          model: fallbackModel,
-        );
-        if (fallbackKey.isEmpty || fallbackVoice.isEmpty) {
-          rethrow;
-        }
-        RuntimeLog.instance.warning(
-          'TTS',
-          'Fish MCP 未提交生成请求，ASMR 按已启用的设置回退 Fish Audio REST，'
-              'requestedModel=$fallbackModel：$error',
-        );
-        actualProvider = TtsProvider.fishAudio;
-        return FishAudioClient().synthesize(
-          apiKey: fallbackKey,
-          referenceId: fallbackVoice,
-          model: fallbackModel,
-          format: playbackFormat,
-          latency: c.fishAudioLatency,
-          speed: requestedSpeed,
-          baseUrl: c.fishAudioBaseUrl,
-          temperature: emotionIntensity.fishTemperature,
-          text: text,
-        );
-      }
-    }
 
     Future<String> synthesizeOnce() => switch (provider) {
       TtsProvider.fishAudio => FishAudioClient().synthesize(
@@ -1140,30 +1022,6 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
         baseUrl: c.fishAudioBaseUrl,
         temperature: emotionIntensity.fishTemperature,
         text: fishText,
-      ),
-      TtsProvider.fishAudioMcp => synthesizeMcp(),
-      TtsProvider.dashScope => DashScopeTtsClient().synthesize(
-        apiKey: apiKey,
-        baseUrl: c.dashScopeTtsBaseUrl,
-        model: c.dashScopeTtsModel,
-        voice: c.activeDashScopeTtsVoice,
-        options: c.dashScopeTtsOptions,
-        language: switch (language) {
-          AppLanguage.chinese => 'Chinese',
-          AppLanguage.japanese => 'Japanese',
-          AppLanguage.english => 'English',
-        },
-        instructions:
-            QwenTtsConfig.supportsInstructions(
-              c.dashScopeTtsModel,
-              voice: c.activeDashScopeTtsVoice,
-            )
-            ? mergeTtsInstructions(
-                '${c.dashScopeTtsInstructions} $voiceDirection'.trim(),
-                emotionIntensity,
-              )
-            : '',
-        text: plainText,
       ),
       TtsProvider.generic => GenericTtsClient().synthesize(
         apiKey: apiKey,
@@ -1179,22 +1037,8 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
             : '',
         text: plainText,
       ),
-      TtsProvider.mimo => MimoTtsClient().synthesize(
-        config: c.mimoTts,
-        language: language,
-        apiKey: apiKey,
-        text: ttsText,
-        intensity: emotionIntensity,
-        density: c.ttsCueDensity,
-        asmr: true,
-      ),
-      TtsProvider.local => LocalTtsClient.instance.synthesize(
-        text: plainText,
-        preferredLanguage: language,
-        voiceProfileId: c.localTtsVoiceProfileId,
-      ),
     };
-    final maxAttempts = provider == TtsProvider.fishAudioMcp ? 1 : 2;
+    const maxAttempts = 2;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (!_isCurrent(generation)) throw const AiServiceException('ASMR 已停止');
       var path = await synthesizeOnce();
@@ -1205,9 +1049,7 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
           asmr: true,
           stereoEnabled: stereoEnabled,
           stereoPosition: stereoPosition,
-          preserveQuietLevels:
-              actualProvider == TtsProvider.fishAudio ||
-              actualProvider == TtsProvider.fishAudioMcp,
+          preserveQuietLevels: actualProvider == TtsProvider.fishAudio,
         );
         if (processed != path) {
           await _deleteClipFile(path);
@@ -1225,20 +1067,18 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
         } else {
           RuntimeLog.instance.info(
             'TTS ASMR',
-            '音频已通过系统媒体加载校验；当前编码不支持波形检查，未判断静音或呼吸。',
+            '音訊已通過系統媒體載入校驗；目前編碼不支援波形檢查，未判斷靜音或呼吸。',
           );
         }
         if (actualDuration == null || actualDuration <= Duration.zero) {
           throw const TtsAudioQualityException(
             'audio_decode_failed',
-            '无法读取音频的有效时长',
+            '無法讀取音訊的有效時長',
           );
         }
         final assessment = assessTtsAudioDuration(
           TtsDurationContext(
-            text:
-                actualProvider == TtsProvider.fishAudio ||
-                    actualProvider == TtsProvider.fishAudioMcp
+            text: actualProvider == TtsProvider.fishAudio
                 ? fishText
                 : plainText,
             languageCode: language == AppLanguage.japanese
@@ -1247,36 +1087,18 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
                 ? 'zh'
                 : 'en',
             asmr: true,
-            effectiveSpeed: switch (actualProvider) {
-              TtsProvider.dashScope
-                  when QwenTtsConfig.isModernModel(c.dashScopeTtsModel) =>
-                c.dashScopeTtsOptions.rate,
-              TtsProvider.fishAudio ||
-              TtsProvider.fishAudioMcp ||
-              TtsProvider.generic => requestedSpeed,
-              _ => 1,
-            },
+            effectiveSpeed: requestedSpeed,
           ),
           actualDuration,
         );
         RuntimeLog.instance.info(
           'TTS ASMR',
-          '语音时长评估：${jsonEncode(assessment.summary)}',
+          '語音時長評估：${jsonEncode(assessment.summary)}',
         );
         if (assessment.isOverlong) {
           final maximum = assessment.maximum;
           await _deleteClipFile(path);
           if (attempt + 1 >= maxAttempts) {
-            if (provider == TtsProvider.fishAudioMcp) {
-              throw FishMcpException(
-                stage: 'audio_validation',
-                code: 'audio_too_long',
-                message:
-                    'ASMR 语音已由 ${actualProvider.label} 返回，但音频时长异常'
-                    '（${actualDuration.inSeconds} 秒，文本上限约 ${maximum.inSeconds} 秒）；未自动重新生成。',
-                generationSubmitted: true,
-              );
-            }
             throw TtsAudioTooLongException(
               actual: actualDuration,
               maximum: maximum,
@@ -1284,14 +1106,14 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
           }
           RuntimeLog.instance.warning(
             'TTS',
-            'ASMR 音频时长超出文本预期，丢弃并重新请求：actualMs=${actualDuration.inMilliseconds}, '
+            'ASMR 音訊時長超出文本預期，丟棄並重新請求：actualMs=${actualDuration.inMilliseconds}, '
                 'maximumMs=${maximum.inMilliseconds}, attempt=${attempt + 1}/$maxAttempts',
           );
           continue;
         }
         RuntimeLog.instance.info(
           'TTS',
-          'ASMR 音频文件已准备 provider=${actualProvider.label}, '
+          'ASMR 音訊檔案已準備 provider=${actualProvider.label}, '
               'selectedProvider=${provider.label}, '
               'actualProvider=${actualProvider.label}, '
               'durationMs=${actualDuration.inMilliseconds}, bytes=${bytes.length}',
@@ -1299,16 +1121,8 @@ class _ContinuousAsmrPageState extends State<ContinuousAsmrPage> {
         return path;
       } on TtsAudioQualityException catch (error) {
         await _deleteClipFile(path);
-        if (provider == TtsProvider.fishAudioMcp) {
-          throw FishMcpException(
-            stage: 'audio_validation',
-            code: error.code,
-            message: '${error.message}；未自动重新生成。',
-            generationSubmitted: true,
-          );
-        }
         if (attempt + 1 >= maxAttempts) rethrow;
-        RuntimeLog.instance.warning('TTS ASMR', '返回音频未通过检查，重试一次：${error.code}');
+        RuntimeLog.instance.warning('TTS ASMR', '返回音訊未通過檢查，重試一次：${error.code}');
       } on Object {
         await _deleteClipFile(path);
         rethrow;

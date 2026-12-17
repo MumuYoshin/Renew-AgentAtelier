@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/motion_candidate_search.dart';
-import 'package:ryza_chat_mvp/src/motion_recipe.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/motion_candidate_search.dart';
+import 'package:renew_atelier/src/motion_recipe.dart';
 
 const _base = 'motion_A_001_idle';
 const _left = 'motion_add_F_001_active';

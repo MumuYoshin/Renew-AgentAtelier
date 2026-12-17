@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/update/update_manifest.dart';
-import 'package:ryza_chat_mvp/src/update/update_models.dart';
+import 'package:renew_atelier/src/update/update_manifest.dart';
+import 'package:renew_atelier/src/update/update_models.dart';
 
 Map<String, dynamic> _payload() => {
   'schema_version': 1,

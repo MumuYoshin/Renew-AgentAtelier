@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ryza_chat_mvp/src/motion_candidate_search.dart';
+import 'package:renew_atelier/src/motion_candidate_search.dart';
 
 // Desktop CPU benchmark, not an Android frame-time or LLM accuracy test.
 Future<void> main() async {

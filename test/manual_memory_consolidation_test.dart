@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/manual_memory_consolidation.dart';
-import 'package:ryza_chat_mvp/src/memory_timeline.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/manual_memory_consolidation.dart';
+import 'package:renew_atelier/src/memory_timeline.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

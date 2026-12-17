@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_camera.dart';
-import 'package:ryza_chat_mvp/src/character_gaze.dart';
+import 'package:renew_atelier/src/character_camera.dart';
+import 'package:renew_atelier/src/character_gaze.dart';
 
 void main() {
   testWidgets('shared scene retains layout and hit coordinates after resize', (

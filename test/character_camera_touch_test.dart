@@ -3,7 +3,7 @@ import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_camera.dart';
+import 'package:renew_atelier/src/character_camera.dart';
 
 Widget _scene({
   ValueChanged<CharacterTouchSample>? start,

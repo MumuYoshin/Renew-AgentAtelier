@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/image_food_invitation.dart';
+import 'package:renew_atelier/src/image_food_invitation.dart';
 
 void main() {
   test('recognizes a direct offer in the current user message', () {

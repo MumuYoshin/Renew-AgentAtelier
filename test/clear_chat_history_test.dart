@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/settings_screen.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/settings_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

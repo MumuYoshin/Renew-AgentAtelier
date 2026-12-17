@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/ai_services.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/model_thinking.dart';
+import 'package:renew_atelier/src/ai_services.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/model_thinking.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // failure without changing the production logger's storage interface.
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
-import 'package:ryza_chat_mvp/src/runtime_log.dart';
+import 'package:renew_atelier/src/runtime_log.dart';
 
 class _DiagnosticStore extends InMemorySharedPreferencesStore {
   _DiagnosticStore([Map<String, Object>? data]) : super.withData(data ?? {});

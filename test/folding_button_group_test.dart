@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/folding_button_group.dart';
+import 'package:renew_atelier/src/folding_button_group.dart';
 
 void main() {
   testWidgets('fold animates both ways without moving its horizontal anchor', (

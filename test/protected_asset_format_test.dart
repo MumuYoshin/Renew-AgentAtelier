@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_format.dart';
+import 'package:renew_atelier/src/protected_asset_format.dart';
 
 void main() {
   final key = Uint8List.fromList(List<int>.generate(32, (index) => index));

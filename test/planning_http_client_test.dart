@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:ryza_chat_mvp/src/planning_http_client.dart';
-import 'package:ryza_chat_mvp/src/retry_policy.dart';
+import 'package:renew_atelier/src/planning_http_client.dart';
+import 'package:renew_atelier/src/retry_policy.dart';
 
 void main() {
   test(

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/update/strict_json.dart';
+import 'package:renew_atelier/src/update/strict_json.dart';
 
 void main() {
   test(

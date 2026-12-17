@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_preparation.dart';
-import 'package:ryza_chat_mvp/src/fish_mcp_protocol.dart';
+import 'package:renew_atelier/src/speech_preparation.dart';
 
 Future<void> tick() => Future<void>.delayed(Duration.zero);
 
@@ -114,72 +113,4 @@ void main() {
       expect(disposed.length, 2);
     },
   );
-
-  test(
-    'outcome unknown stops admission immediately even when out of order',
-    () async {
-      final first = Completer<int>();
-      final started = <int>[];
-      final error = FishMcpException(
-        stage: 'transport',
-        code: 'timeout',
-        message: 'unknown',
-        outcomeUnknown: true,
-        generationSubmitted: true,
-      );
-      final queue = OrderedSpeechPreparation<int>(
-        length: 5,
-        prepare: (i) {
-          started.add(i);
-          return i == 0 ? first.future : Future.error(error);
-        },
-        dispose: (_) {},
-        isCurrent: () => true,
-      );
-      queue.prefetch();
-      await tick();
-      first.complete(0);
-      expect((await queue.take(0)).unwrap(), 0);
-      queue.prefetch();
-      expect((await queue.take(1)).error, same(error));
-      expect(started, [0, 1]);
-      queue.close();
-    },
-  );
-
-  test('local and rate limited providers use one slot without retry', () async {
-    expect(SpeechConcurrencyPolicy.limit('local'), 1);
-    expect(SpeechConcurrencyPolicy.limit('rate-test'), 2);
-    SpeechConcurrencyPolicy.observe(
-      'rate-test',
-      FishMcpException(
-        stage: 'transport',
-        code: 'http_error',
-        message: 'limited',
-        status: 429,
-      ),
-    );
-    expect(SpeechConcurrencyPolicy.limit('rate-test'), 1);
-    final jobs = [Completer<int>(), Completer<int>()];
-    final started = <int>[];
-    final queue = OrderedSpeechPreparation<int>(
-      length: 2,
-      concurrency: 1,
-      prepare: (i) {
-        started.add(i);
-        return jobs[i].future;
-      },
-      dispose: (_) {},
-      isCurrent: () => true,
-    );
-    queue.prefetch();
-    expect(started, [0]);
-    jobs[0].complete(0);
-    await queue.take(0);
-    queue.prefetch();
-    expect(started, [0, 1]);
-    queue.close();
-    jobs[1].complete(1);
-    await tick();
-  });
 }

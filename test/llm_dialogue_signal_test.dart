@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/llm_dialogue_signal.dart';
+import 'package:renew_atelier/src/llm_dialogue_signal.dart';
 
 void main() {
   test('signal thresholds include each ten-second boundary', () {

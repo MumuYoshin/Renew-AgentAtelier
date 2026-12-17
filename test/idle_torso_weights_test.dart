@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_idle_behavior.dart';
+import 'package:renew_atelier/src/character_idle_behavior.dart';
 
 void main() {
   test('new pose-specific sway weights override legacy weights', () {

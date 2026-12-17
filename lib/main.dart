@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:app_links/app_links.dart';
-import 'package:alarm/alarm.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
@@ -13,20 +11,17 @@ import 'package:spine_flutter/spine_flutter.dart' hide Color;
 import 'src/app_controller.dart';
 import 'src/app_identity.dart';
 import 'src/app_localization.dart';
-import 'src/alarm_ringing_overlay.dart';
 import 'src/app_theme.dart';
 import 'src/app_shell.dart';
 import 'src/runtime_log.dart';
 import 'src/android_companion_runtime.dart';
 import 'src/companion_notification_permission.dart';
-import 'src/platform_capabilities.dart';
 import 'src/local_skin_store.dart';
 import 'src/local_live2d_store.dart';
 import 'src/local_scene_store.dart';
 import 'src/character_appearance.dart';
 import 'src/character_loading_indicator.dart';
 import 'src/glass_ui.dart';
-import 'src/fish_mcp_service.dart';
 import 'src/update/update_runtime.dart';
 import 'src/update/resource_resolver.dart';
 
@@ -75,25 +70,17 @@ class _BootstrapAppState extends State<_BootstrapApp> {
   UpdateRuntime? _updates;
   final _resourceBundle = ResourceOverlayAssetBundle();
   Object? _error;
-  StreamSubscription<Uri>? _appLinksSubscription;
   bool _characterReady = false;
   final _bootstrapClock = Stopwatch();
 
   @override
   void initState() {
     super.initState();
-    _appLinksSubscription = AppLinks().uriLinkStream.listen(
-      (uri) => unawaited(FishMcpService.instance.handleRedirectUri(uri)),
-      onError: (Object error, StackTrace stack) {
-        RuntimeLog.instance.warning('Fish MCP', 'OAuth 回调监听失败：$error');
-      },
-    );
     _initialize();
   }
 
   @override
   void dispose() {
-    _appLinksSubscription?.cancel();
     _controller?.removeListener(_handleControllerChanged);
     _updates?.dispose();
     super.dispose();
@@ -107,7 +94,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
     if (!_characterReady && mounted) {
       RuntimeLog.instance.info(
         'Startup',
-        '角色加载回调：初始化后 ${_bootstrapClock.elapsedMilliseconds}ms',
+        '角色載入回調：初始化後 ${_bootstrapClock.elapsedMilliseconds}ms',
       );
       setState(() => _characterReady = true);
     }
@@ -125,9 +112,8 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       ..start();
     try {
       await RuntimeLog.instance.initialize();
-      RuntimeLog.instance.info('App', '应用启动，版本 1.0.0');
+      RuntimeLog.instance.info('App', '應用啟動，版本 2.0.0');
       await initSpineFlutter(enableMemoryDebugging: false);
-      if (AppPlatformCapabilities.supportsVoiceAlarms) await Alarm.init();
       await AndroidCompanionRuntime.instance.initialize();
       await AudioPlayer.global.setAudioContext(
         AudioContext(
@@ -146,7 +132,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       final updates = await UpdateRuntime.production();
       RuntimeLog.instance.info(
         'Startup',
-        '资源更新检查：${_bootstrapClock.elapsedMilliseconds - resourceStart}ms',
+        '資源更新檢查：${_bootstrapClock.elapsedMilliseconds - resourceStart}ms',
       );
       if (!mounted) {
         updates.dispose();
@@ -157,10 +143,9 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       final controller = await AppController.load();
       RuntimeLog.instance.info(
         'Startup',
-        '控制器恢复完成：累计 ${_bootstrapClock.elapsedMilliseconds}ms',
+        '控制器恢復完成：累計 ${_bootstrapClock.elapsedMilliseconds}ms',
       );
       controller.startColdLaunchGreeting();
-      await controller.initializeAlarmRuntime();
       await LocalSkinStore.instance.initialize();
       await LocalLive2dStore.instance.initialize();
       await LocalSceneStore.instance.initialize();
@@ -200,11 +185,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
         bundle: _resourceBundle,
         child: GlassStyleScope(
           enabled: controller?.liquidGlassChatUi ?? false,
-          child: AlarmRingingOverlay(
-            enabled: AppPlatformCapabilities.supportsVoiceAlarms,
-            language: controller?.interfaceLanguage ?? AppLanguage.chinese,
-            child: child!,
-          ),
+          child: child!,
         ),
       ),
       theme: controller == null

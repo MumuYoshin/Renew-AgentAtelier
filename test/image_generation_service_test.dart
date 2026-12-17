@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/image_generation_config.dart';
-import 'package:ryza_chat_mvp/src/image_generation_service.dart';
+import 'package:renew_atelier/src/image_generation_config.dart';
+import 'package:renew_atelier/src/image_generation_service.dart';
 
 final Uint8List _png = Uint8List.fromList(const [
   0x89,

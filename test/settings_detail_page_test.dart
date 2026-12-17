@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/glass_ui.dart';
-import 'package:ryza_chat_mvp/src/settings_detail_page.dart';
-import 'package:ryza_chat_mvp/src/settings_screen.dart';
-import 'package:ryza_chat_mvp/src/memory_timeline.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/glass_ui.dart';
+import 'package:renew_atelier/src/settings_detail_page.dart';
+import 'package:renew_atelier/src/settings_screen.dart';
+import 'package:renew_atelier/src/memory_timeline.dart';
 
 void main() {
   Future<AppController> setup(WidgetTester tester) async {
@@ -82,7 +82,7 @@ void main() {
         'ai': ['OpenAI 兼容接口', 'Google Gemini'],
         'roleplay': ['编辑人物设定', '编辑世界书'],
         'data': ['长期记忆'],
-        'audio': ['Fish Audio', '百炼 Qwen-TTS', '通用 OpenAI TTS', 'MiMo TTS'],
+        'audio': ['Fish Audio', '通用 OpenAI TTS'],
       }.entries) {
         await tapVisible(
           tester,

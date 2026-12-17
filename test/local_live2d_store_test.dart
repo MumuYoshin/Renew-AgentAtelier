@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/local_live2d_store.dart';
+import 'package:renew_atelier/src/local_live2d_store.dart';
 
 Map<String, Object?> _model() => {
   'Version': 3,

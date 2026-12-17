@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_touch_hit_mask.dart';
+import 'package:renew_atelier/src/character_touch_hit_mask.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

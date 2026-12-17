@@ -5,14 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_format.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_runtime_cache.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_runtime_loader.dart';
-import 'package:ryza_chat_mvp/src/update/resource_integrity.dart';
-import 'package:ryza_chat_mvp/src/update/resource_models.dart';
-import 'package:ryza_chat_mvp/src/update/resource_resolver.dart';
-import 'package:ryza_chat_mvp/src/update/resource_store.dart';
-import 'package:ryza_chat_mvp/src/update/update_manifest.dart';
+import 'package:renew_atelier/src/protected_asset_format.dart';
+import 'package:renew_atelier/src/protected_asset_runtime_cache.dart';
+import 'package:renew_atelier/src/protected_asset_runtime_loader.dart';
+import 'package:renew_atelier/src/update/resource_integrity.dart';
+import 'package:renew_atelier/src/update/resource_models.dart';
+import 'package:renew_atelier/src/update/resource_resolver.dart';
+import 'package:renew_atelier/src/update/resource_store.dart';
+import 'package:renew_atelier/src/update/update_manifest.dart';
 
 class _Bundle extends CachingAssetBundle {
   final data = <String, Uint8List>{};

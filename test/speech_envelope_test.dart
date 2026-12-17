@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
+import 'package:renew_atelier/src/audio_envelope.dart';
 
 void main() {
   test('constant voiced PCM stays voiced instead of inventing closures', () {

@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/conversation_collection_store.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/conversation_collection_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

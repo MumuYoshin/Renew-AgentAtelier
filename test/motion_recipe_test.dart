@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/motion_recipe.dart';
-import 'package:ryza_chat_mvp/src/motion_candidate_search.dart';
+import 'package:renew_atelier/src/motion_recipe.dart';
+import 'package:renew_atelier/src/motion_candidate_search.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

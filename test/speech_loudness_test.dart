@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_loudness.dart';
-import 'package:ryza_chat_mvp/src/speech_envelope_loader.dart';
+import 'package:renew_atelier/src/speech_loudness.dart';
+import 'package:renew_atelier/src/speech_envelope_loader.dart';
 
 const rate = 16000;
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/hidden_voice_id_field.dart';
+import 'package:renew_atelier/src/hidden_voice_id_field.dart';
 
 void main() {
   const fieldKey = ValueKey('voice-replacement');

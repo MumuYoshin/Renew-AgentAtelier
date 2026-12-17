@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live2d_flutter/live2d_flutter.dart';
-import 'package:ryza_chat_mvp/src/character_expression.dart';
-import 'package:ryza_chat_mvp/src/character_live2d_view.dart';
-import 'package:ryza_chat_mvp/src/live2d_model_descriptor.dart';
+import 'package:renew_atelier/src/character_expression.dart';
+import 'package:renew_atelier/src/character_live2d_view.dart';
+import 'package:renew_atelier/src/live2d_model_descriptor.dart';
 
 class _Call {
   const _Call(this.method, [this.arguments = const {}]);

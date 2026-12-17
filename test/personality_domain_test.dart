@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_profile.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_presets.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_interpreter.dart';
+import 'package:renew_atelier/src/personality/personality_profile.dart';
+import 'package:renew_atelier/src/personality/personality_presets.dart';
+import 'package:renew_atelier/src/personality/personality_interpreter.dart';
 
 void main() {
   final interpreter = PersonalityInterpreter();

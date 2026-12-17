@@ -5,8 +5,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/runtime_log.dart';
-import 'package:ryza_chat_mvp/src/speech_file_playback.dart';
+import 'package:renew_atelier/src/runtime_log.dart';
+import 'package:renew_atelier/src/speech_file_playback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

@@ -5,7 +5,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/update/update_downloader.dart';
+import 'package:renew_atelier/src/update/update_downloader.dart';
 
 void main() {
   late Directory temporary;

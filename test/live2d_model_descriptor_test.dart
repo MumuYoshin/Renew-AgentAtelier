@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_expression.dart';
-import 'package:ryza_chat_mvp/src/live2d_model_descriptor.dart';
+import 'package:renew_atelier/src/character_expression.dart';
+import 'package:renew_atelier/src/live2d_model_descriptor.dart';
 
 Map<String, dynamic> _model({
   List<Map<String, Object?>>? motions,

@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_editor_page.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_chart.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_presets.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_profile.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/personality/personality_editor_page.dart';
+import 'package:renew_atelier/src/personality/personality_chart.dart';
+import 'package:renew_atelier/src/personality/personality_presets.dart';
+import 'package:renew_atelier/src/personality/personality_profile.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

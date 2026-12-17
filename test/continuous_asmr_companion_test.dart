@@ -6,12 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/android_companion_runtime.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/continuous_asmr_page.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
+import 'package:renew_atelier/src/android_companion_runtime.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/continuous_asmr_page.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

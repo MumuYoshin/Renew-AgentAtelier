@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/settings_screen.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/settings_screen.dart';
 
 void main() {
   testWidgets('settings omit built-in groups even with legacy character data', (
@@ -116,7 +116,7 @@ void main() {
         'ai': 'OpenAI 兼容接口',
         'roleplay': '人物设定注入',
         'data': '导出本地数据',
-        'about': 'OpenAgentAtelier',
+        'about': 'Renew Atelier',
       }.entries) {
         final tile = find.byKey(ValueKey('settings-category-${entry.key}'));
         await tester.scrollUntilVisible(

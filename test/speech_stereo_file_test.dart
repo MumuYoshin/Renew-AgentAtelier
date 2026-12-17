@@ -3,9 +3,9 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_envelope_loader.dart';
-import 'package:ryza_chat_mvp/src/speech_loudness.dart';
-import 'package:ryza_chat_mvp/src/tts_spatial_settings.dart';
+import 'package:renew_atelier/src/speech_envelope_loader.dart';
+import 'package:renew_atelier/src/speech_loudness.dart';
+import 'package:renew_atelier/src/tts_spatial_settings.dart';
 
 const _sampleRate = 16000;
 const _sampleFrames = _sampleRate * 2 + 117;

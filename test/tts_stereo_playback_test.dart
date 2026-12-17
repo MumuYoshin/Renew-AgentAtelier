@@ -9,18 +9,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/android_companion_runtime.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
-import 'package:ryza_chat_mvp/src/chat_screen.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
-import 'package:ryza_chat_mvp/src/local_skin_store.dart';
-import 'package:ryza_chat_mvp/src/protected_character_assets.dart';
-import 'package:ryza_chat_mvp/src/continuous_asmr_page.dart';
-import 'package:ryza_chat_mvp/src/runtime_log.dart';
-import 'package:ryza_chat_mvp/src/tts_spatial_settings.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/android_companion_runtime.dart';
+import 'package:renew_atelier/src/audio_envelope.dart';
+import 'package:renew_atelier/src/chat_screen.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
+import 'package:renew_atelier/src/local_skin_store.dart';
+import 'package:renew_atelier/src/protected_character_assets.dart';
+import 'package:renew_atelier/src/continuous_asmr_page.dart';
+import 'package:renew_atelier/src/runtime_log.dart';
+import 'package:renew_atelier/src/tts_spatial_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Run the real send/confirm and playback paths against loopback LLM/TTS. Only
@@ -73,7 +73,7 @@ void main() {
             builder: (context, _) => ChatScreen(
               controller: controller,
               onMenuPressed: () {},
-              onShopPressed: () {},
+              onSettingsPressed: () {},
               hideUi: false,
             ),
           ),

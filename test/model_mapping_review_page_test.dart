@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/model_mapping_review_page.dart';
-import 'package:ryza_chat_mvp/src/model_mapping_service.dart';
-import 'package:ryza_chat_mvp/src/model_performance_mapping.dart';
-import 'package:ryza_chat_mvp/src/model_resource_catalog.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/model_mapping_review_page.dart';
+import 'package:renew_atelier/src/model_mapping_service.dart';
+import 'package:renew_atelier/src/model_performance_mapping.dart';
+import 'package:renew_atelier/src/model_resource_catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 ModelResourceCatalog _supportedCatalog() => ModelResourceCatalog(

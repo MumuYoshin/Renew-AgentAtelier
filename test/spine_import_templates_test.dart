@@ -6,12 +6,12 @@ import 'package:archive/archive.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/local_skin_store.dart';
-import 'package:ryza_chat_mvp/src/model_mapping_persistence.dart';
-import 'package:ryza_chat_mvp/src/model_performance_mapping.dart';
-import 'package:ryza_chat_mvp/src/model_resource_catalog.dart';
-import 'package:ryza_chat_mvp/src/protected_character_assets.dart';
-import 'package:ryza_chat_mvp/src/spine_control_templates.dart';
+import 'package:renew_atelier/src/local_skin_store.dart';
+import 'package:renew_atelier/src/model_mapping_persistence.dart';
+import 'package:renew_atelier/src/model_performance_mapping.dart';
+import 'package:renew_atelier/src/model_resource_catalog.dart';
+import 'package:renew_atelier/src/protected_character_assets.dart';
+import 'package:renew_atelier/src/spine_control_templates.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Uint8List _png(int width, int height) {

@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_media_probe.dart';
-import 'package:ryza_chat_mvp/src/speech_preparation.dart';
+import 'package:renew_atelier/src/speech_media_probe.dart';
+import 'package:renew_atelier/src/speech_preparation.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

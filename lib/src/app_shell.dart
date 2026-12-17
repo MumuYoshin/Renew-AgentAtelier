@@ -8,61 +8,36 @@ import 'app_controller.dart';
 import 'app_identity.dart';
 import 'android_companion_runtime.dart';
 import 'app_localization.dart';
-import 'alarm_screen.dart';
-import 'alchemy_screen.dart';
 import 'chat_screen.dart';
-import 'fish_mcp_restore_coordinator.dart';
-import 'fish_mcp_service.dart';
 import 'frame_rate_controller.dart';
 import 'foreground_dialog_coordinator.dart';
 import 'glass_ui.dart';
-import 'mission_screen.dart';
 import 'page_navigation.dart';
 import 'page_transition_surface.dart';
 import 'runtime_log.dart';
 import 'settings_screen.dart';
-import 'relay/relay_service.dart';
-import 'relay/relay_page.dart';
-import 'shop_catalog.dart';
-import 'shop_screen.dart';
 import 'soundscape_controller.dart';
-import 'world_map_screen.dart';
 import 'update/update_dialog.dart';
 import 'update/update_runtime.dart';
 import 'update/update_models.dart';
 
 enum AppDestination {
   chat,
-  worldMap,
-  alchemy,
-  missions,
-  alarms,
   settings,
   runtimeLogs,
-  shop,
 }
 
 extension AppDestinationData on AppDestination {
   String label(AppLanguage language) => switch (this) {
-    AppDestination.chat => language.text('角色聊天', 'Character chat', 'キャラクター会話'),
-    AppDestination.worldMap => language.text('世界地图', 'World map', 'ワールドマップ'),
-    AppDestination.alchemy => language.text('背包', 'Inventory', '持ち物'),
-    AppDestination.missions => language.text('任务', 'Quests', 'クエスト'),
-    AppDestination.alarms => language.text('语音闹钟', 'Voice alarms', 'ボイスアラーム'),
-    AppDestination.settings => language.text('设置', 'Settings', '設定'),
-    AppDestination.runtimeLogs => language.text('运行日志', 'Runtime logs', '実行ログ'),
-    AppDestination.shop => language.text('商店', 'Shop', 'ショップ'),
+    AppDestination.chat => language.text('角色陪伴', 'Companion', 'キャラクター会話'),
+    AppDestination.settings => language.text('設定', 'Settings', '設定'),
+    AppDestination.runtimeLogs => language.text('運行日誌', 'Runtime logs', '実行ログ'),
   };
 
   IconData get icon => switch (this) {
     AppDestination.chat => Icons.chat_bubble_outline,
-    AppDestination.worldMap => Icons.map_outlined,
-    AppDestination.alchemy => Icons.inventory_2_outlined,
-    AppDestination.missions => Icons.assignment_outlined,
-    AppDestination.alarms => Icons.alarm_outlined,
     AppDestination.settings => Icons.settings_outlined,
     AppDestination.runtimeLogs => Icons.bug_report_outlined,
-    AppDestination.shop => Icons.storefront_outlined,
   };
 }
 
@@ -71,14 +46,12 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.controller,
     this.onCharacterReady,
-    this.relayService,
     this.onCharacterLoadFailed,
     this.updateRuntime,
     this.startupUpdateCheckReady = true,
   });
 
   final AppController controller;
-  final RelayService? relayService;
   final VoidCallback? onCharacterReady;
   final VoidCallback? onCharacterLoadFailed;
   final UpdateRuntime? updateRuntime;
@@ -90,9 +63,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell>
     with WidgetsBindingObserver, TickerProviderStateMixin {
-  late final RelayService _relay;
   late final ForegroundDialogCoordinator _dialogCoordinator;
-  FishMcpRestoreCoordinator? _fishMcpRestore;
   UpdateRuntime? _updates;
   bool _ownsUpdates = false;
   bool _startupUpdateCheckScheduled = false;
@@ -104,12 +75,7 @@ class _AppShellState extends State<AppShell>
   final _navigation = PageNavigation(AppDestination.chat);
   AppDestination get _destination => _navigation.current;
   final _settingsKey = GlobalKey<SettingsScreenState>();
-  final _worldMapKey = GlobalKey<WorldMapScreenState>();
-  final _alchemyKey = GlobalKey();
-  final _missionsKey = GlobalKey();
-  final _alarmsKey = GlobalKey();
   final _runtimeLogsKey = GlobalKey();
-  final _shopKey = GlobalKey();
   bool _menuOpen = false;
   bool _chatUiHidden = false;
   bool _chatFullscreen = false;
@@ -135,21 +101,10 @@ class _AppShellState extends State<AppShell>
       duration: const Duration(milliseconds: 280),
     );
     WidgetsBinding.instance.addObserver(this);
-    _initializeFishMcpRestore();
     _companionStopped = _companionRuntime.stopRequested;
     _companionRuntime.addListener(_handleCompanionRuntimeChange);
     widget.controller.addListener(_syncCompanionIdentity);
     _syncCompanionIdentity();
-    _relay = widget.relayService ?? RelayService.production();
-    unawaited(
-      _relay.initialize().then(
-        (_) => _relay.setForeground(
-          WidgetsBinding.instance.lifecycleState == null ||
-              WidgetsBinding.instance.lifecycleState ==
-                  AppLifecycleState.resumed,
-        ),
-      ),
-    );
     if (_updates == null) {
       unawaited(_initializeUpdates());
     } else {
@@ -164,32 +119,10 @@ class _AppShellState extends State<AppShell>
       oldWidget.controller.removeListener(_syncCompanionIdentity);
       widget.controller.addListener(_syncCompanionIdentity);
       _syncCompanionIdentity();
-      _fishMcpRestore?.dispose();
-      _initializeFishMcpRestore();
     }
     if (!oldWidget.startupUpdateCheckReady && widget.startupUpdateCheckReady) {
       _maybeScheduleStartupUpdateCheck();
     }
-  }
-
-  void _initializeFishMcpRestore() {
-    final controller = widget.controller;
-    final coordinator = FishMcpRestoreCoordinator(
-      settings: controller,
-      isEligible: () =>
-          controller.fishTtsEnabled &&
-          controller.ttsProvider == TtsProvider.fishAudioMcp,
-      restoreConnection: () => FishMcpService.instance.restoreConnection(),
-      initiallyForeground:
-          WidgetsBinding.instance.lifecycleState == null ||
-          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
-      onError: (_, _) =>
-          RuntimeLog.instance.warning('Fish MCP', '已有授权自动恢复未完成，可在语音设置重新连接'),
-    );
-    _fishMcpRestore = coordinator;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed && _fishMcpRestore == coordinator) coordinator.start();
-    });
   }
 
   Future<void> _initializeUpdates() async {
@@ -229,8 +162,6 @@ class _AppShellState extends State<AppShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _fishMcpRestore?.setForeground(state == AppLifecycleState.resumed);
-    unawaited(_relay.setForeground(state == AppLifecycleState.resumed));
     if (state != AppLifecycleState.resumed) {
       unawaited(
         widget.controller.flushModelSession().catchError((
@@ -254,12 +185,7 @@ class _AppShellState extends State<AppShell>
     );
     widget.controller.frameRate.boost(FrameRateActivity.interfaceAnimation);
     _soundscape.invalidate();
-    unawaited(
-      _soundscape.sync(
-        widget.controller,
-        worldMapVisible: _destination == AppDestination.worldMap,
-      ),
-    );
+    unawaited(_soundscape.sync(widget.controller));
   }
 
   void _handleCompanionRuntimeChange() {
@@ -273,10 +199,8 @@ class _AppShellState extends State<AppShell>
   void dispose() {
     widget.controller.removeListener(_syncCompanionIdentity);
     _disposed = true;
-    _fishMcpRestore?.dispose();
     _companionRuntime.removeListener(_handleCompanionRuntimeChange);
     WidgetsBinding.instance.removeObserver(this);
-    if (widget.relayService == null) _relay.dispose();
     _pageTransition.dispose();
     _pageReveal.dispose();
     widget.controller.frameRate.setActivity(FrameRateActivity.touch, false);
@@ -307,47 +231,12 @@ class _AppShellState extends State<AppShell>
     }
     unawaited(
       _transitionTo(value, () {
-        if (value == AppDestination.worldMap &&
-            widget.controller.usesBuiltInCharacterWorld) {
-          widget.controller.recordMapVisit();
-        }
         _navigation.select(value);
       }),
     );
   }
 
-  Future<void> _prepareDestination(AppDestination destination) async {
-    if (!widget.controller.usesBuiltInCharacterWorld &&
-        (destination == AppDestination.worldMap ||
-            destination == AppDestination.alchemy ||
-            destination == AppDestination.missions ||
-            destination == AppDestination.shop)) {
-      return;
-    }
-    if (destination == AppDestination.worldMap) {
-      await WorldMapScreen.preload(context, widget.controller);
-    } else if (widget.controller.usesBuiltInCharacterWorld &&
-        (destination == AppDestination.shop ||
-            destination == AppDestination.alchemy)) {
-      final items = destination == AppDestination.shop
-          ? ShopCatalog.items
-          : ShopCatalog.items
-                .where(
-                  (item) => (widget.controller.preciousItems[item.id] ?? 0) > 0,
-                )
-                .toList();
-      await Future.wait([
-        for (final item in items)
-          precacheImage(
-            ResizeImage(
-              AssetImage(item.imageAsset),
-              width: destination == AppDestination.shop ? 512 : 192,
-            ),
-            context,
-          ),
-      ]);
-    }
-  }
+  Future<void> _prepareDestination(AppDestination destination) async {}
 
   Future<void> _transitionTo(
     AppDestination destination,
@@ -402,10 +291,6 @@ class _AppShellState extends State<AppShell>
         (_settingsKey.currentState?.handleBack() ?? false)) {
       return;
     }
-    if (_destination == AppDestination.worldMap &&
-        (_worldMapKey.currentState?.handleBack() ?? false)) {
-      return;
-    }
     if (_chatUiHidden) {
       setState(() => _chatUiHidden = false);
       return;
@@ -429,25 +314,8 @@ class _AppShellState extends State<AppShell>
   }
 
   Widget _buildDestinationPage(AppDestination destination) {
-    if (!widget.controller.usesBuiltInCharacterWorld &&
-        (destination == AppDestination.worldMap ||
-            destination == AppDestination.missions ||
-            destination == AppDestination.shop)) {
-      return _buildUnconfiguredCharacterPage(destination);
-    }
     return switch (destination) {
       AppDestination.chat => const SizedBox.shrink(),
-      AppDestination.worldMap => WorldMapScreen(
-        key: _worldMapKey,
-        controller: widget.controller,
-        onMenuPressed: _openMenu,
-        onClose: () => _selectDestination(AppDestination.chat),
-      ),
-      AppDestination.alarms => AlarmScreen(
-        key: _alarmsKey,
-        controller: widget.controller,
-        onMenuPressed: _openMenu,
-      ),
       AppDestination.runtimeLogs => RuntimeLogScreen(
         key: _runtimeLogsKey,
         language: widget.controller.interfaceLanguage,
@@ -456,71 +324,12 @@ class _AppShellState extends State<AppShell>
       ),
       AppDestination.settings => SettingsScreen(
         key: _settingsKey,
-        relayService: _relay,
         backHandledByShell: true,
         controller: widget.controller,
         onMenuPressed: _openMenu,
         updateRuntime: _updates,
       ),
-      AppDestination.alchemy => AlchemyScreen(
-        key: _alchemyKey,
-        controller: widget.controller,
-      ),
-      AppDestination.missions => MissionScreen(
-        key: _missionsKey,
-        controller: widget.controller,
-      ),
-      AppDestination.shop => ShopScreen(
-        key: _shopKey,
-        controller: widget.controller,
-      ),
     };
-  }
-
-  Widget _buildUnconfiguredCharacterPage(AppDestination destination) {
-    final language = widget.controller.interfaceLanguage;
-    final title = destination.label(language);
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Padding(
-          padding: const EdgeInsets.only(left: 58),
-          child: Text(title),
-        ),
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                destination.icon,
-                size: 48,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                language.text(
-                  '${widget.controller.activeModelDisplayName}的$title内容尚未配置',
-                  '$title is not configured for ${widget.controller.activeModelDisplayName}',
-                  '${widget.controller.activeModelDisplayName}の$titleは未設定です',
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: () => _selectDestination(AppDestination.chat),
-                icon: const Icon(Icons.arrow_back_rounded),
-                label: Text(language.text('返回聊天', 'Back to chat', '会話に戻る')),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   @override
@@ -529,22 +338,13 @@ class _AppShellState extends State<AppShell>
       animation: widget.controller,
       builder: (context, _) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          _soundscape.sync(
-            widget.controller,
-            worldMapVisible: _destination == AppDestination.worldMap,
-          );
+          _soundscape.sync(widget.controller);
         });
         final displayedDestination = _outgoingDestination ?? _destination;
         final chatDestination = _revealingPage
             ? _destination
             : displayedDestination;
-        final overlayDestination = switch (chatDestination) {
-          AppDestination.settings ||
-          AppDestination.alchemy ||
-          AppDestination.missions => true,
-          AppDestination.shop => true,
-          _ => false,
-        };
+        final overlayDestination = chatDestination == AppDestination.settings;
         final pauseCharacterAnimation =
             widget.controller.pauseCharacterAnimationOnFullscreenPages &&
             (chatDestination != AppDestination.chat ||
@@ -556,10 +356,9 @@ class _AppShellState extends State<AppShell>
           pageActive: chatDestination == AppDestination.chat,
           pauseCharacterAnimation: pauseCharacterAnimation,
           controller: widget.controller,
-          relayService: _relay,
           updateRuntime: _updates,
           onMenuPressed: _openMenu,
-          onShopPressed: () => _selectDestination(AppDestination.shop),
+          onSettingsPressed: () => _selectDestination(AppDestination.settings),
           onCharacterReady: widget.onCharacterReady,
           onCharacterLoadFailed: widget.onCharacterLoadFailed,
           hideUi: _chatUiHidden || overlayDestination,
@@ -576,10 +375,6 @@ class _AppShellState extends State<AppShell>
         final content = Stack(
           children: [
             chat,
-            RelayForegroundHost(
-              service: _relay,
-              dialogCoordinator: _dialogCoordinator,
-            ),
             if (_updates case final updates?)
               UpdateForegroundHost(
                 runtime: updates,

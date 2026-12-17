@@ -3,8 +3,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_chart.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_profile.dart';
+import 'package:renew_atelier/src/personality/personality_chart.dart';
+import 'package:renew_atelier/src/personality/personality_profile.dart';
 
 const _canvasKey = ValueKey('personality-chart-interactive-canvas');
 final _basicKeys = PersonalityProfile.traitLabels.keys

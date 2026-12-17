@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_tempo_wav.dart';
+import 'package:renew_atelier/src/speech_tempo_wav.dart';
 
 Uint8List _wave({
   int rate = 24000,

@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_runtime_profile.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_runtime_profile.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -115,10 +115,7 @@ void main() {
       expect(controller.selectedCharacterAppearanceId, 'no_model');
       expect(controller.fishAudioReferenceId, isEmpty);
       expect(controller.fishAudioAsmrReferenceId, isEmpty);
-      expect(controller.npcChatContacts, isEmpty);
       expect(controller.usesBuiltInCharacterWorld, isFalse);
-      expect(controller.currentStoryQuest, isNull);
-      expect(controller.virtualPhoneCarrierName, startsWith('虚拟'));
       expectNoPresetIdentity(controller.buildCharacterPrompt());
       expectNoPresetIdentity(controller.buildUserReplySuggestionPrompt());
       expectNoPresetIdentity(controller.demoReply('你好'));
@@ -128,8 +125,8 @@ void main() {
         contains('保留之前的约定'),
       );
       await controller.createLocalSlot(0);
-      expect(controller.selectedAreaName, '未设置');
-      expect(controller.selectedStageName, '未设置');
+      expect(controller.selectedAreaName, '未設定');
+      expect(controller.selectedStageName, '未設定');
     },
   );
 
@@ -241,18 +238,6 @@ void main() {
           controller.queryContextTool('lookup_character', {}),
           contains(appearance.label),
         );
-        expect(
-          controller.queryContextTool('travel_to_location', {}),
-          contains('未配置'),
-        );
-        expect(controller.currentStoryQuest, isNull);
-        expect(controller.npcChatContacts, isEmpty);
-        expect(controller.virtualPhoneCarrierName, startsWith('虚拟'));
-        controller.selectedAreaId = 'area_01';
-        controller.selectedAreaName = '未设置地点';
-        expect(controller.virtualPhoneCarrierName, startsWith('虚拟'));
-        controller.selectedAreaName = '星空观测站';
-        expect(controller.virtualPhoneCarrierName, startsWith('星空观测站'));
       }
     },
   );
@@ -306,14 +291,9 @@ void main() {
     expect(prompt, contains('整段清晰连贯的耳语'));
     expect(prompt, contains('使用whispering'));
     expectNoPresetIdentity(prompt);
-    controller.ttsProvider = TtsProvider.fishAudioMcp;
-    controller.fishMcpModel = 'drama-3';
-    prompt = controller.buildCharacterPrompt();
-    expect(prompt, contains('使用whisper，'));
     controller.ttsCueDensity = TtsCueDensity.off;
     prompt = controller.buildCharacterPrompt();
     expect(prompt, contains('不输出句内耳语、停顿或气声控制标签'));
-    expect(prompt, isNot(contains('使用whisper，')));
     controller.ttsCueDensity = TtsCueDensity.normal;
     controller.independentSpeechPerformance = true;
     prompt = controller.buildCharacterPrompt();

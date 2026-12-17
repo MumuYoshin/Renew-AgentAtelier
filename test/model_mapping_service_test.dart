@@ -5,9 +5,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/model_mapping_service.dart';
-import 'package:ryza_chat_mvp/src/model_resource_catalog.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/model_mapping_service.dart';
+import 'package:renew_atelier/src/model_resource_catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingClient extends http.BaseClient {

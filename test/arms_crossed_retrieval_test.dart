@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spine_flutter/spine_flutter.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_motion_semantics.dart';
-import 'package:ryza_chat_mvp/src/motion_candidate_search.dart';
-import 'package:ryza_chat_mvp/src/motion_recipe.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_motion_semantics.dart';
+import 'package:renew_atelier/src/motion_candidate_search.dart';
+import 'package:renew_atelier/src/motion_recipe.dart';
 
 const _armsIds = {'grp_b_05', 'grp_fg_023', 'grp_fg_002'};
 const _screenshotQuery =

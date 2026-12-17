@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/independent_performance_tools.dart';
-import 'package:ryza_chat_mvp/src/personality/personality_performance_preferences.dart';
-import 'package:ryza_chat_mvp/src/speech_planner.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/independent_performance_tools.dart';
+import 'package:renew_atelier/src/personality/personality_performance_preferences.dart';
+import 'package:renew_atelier/src/speech_planner.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

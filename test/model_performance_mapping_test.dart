@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/model_performance_mapping.dart';
-import 'package:ryza_chat_mvp/src/model_resource_catalog.dart';
+import 'package:renew_atelier/src/model_performance_mapping.dart';
+import 'package:renew_atelier/src/model_resource_catalog.dart';
 
 ModelResourceCatalog _spineCatalog() => ModelResourceCatalog(
   format: ModelResourceFormat.spine,

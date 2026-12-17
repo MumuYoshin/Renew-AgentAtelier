@@ -26,7 +26,7 @@ class SoundscapeController {
   late final Future<Set<String>> _availableAssets = _loadAvailableAssets();
   Future<void>? _pendingSync;
 
-  Future<void> sync(AppController controller, {required bool worldMapVisible}) {
+  Future<void> sync(AppController controller, {bool worldMapVisible = false}) {
     final previous = _pendingSync ?? Future<void>.value();
     final next = previous.then(
       (_) => _syncNow(controller, worldMapVisible: worldMapVisible),

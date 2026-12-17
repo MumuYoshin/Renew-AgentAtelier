@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/chat_segments.dart';
-import 'package:ryza_chat_mvp/src/independent_performance_tools.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/chat_segments.dart';
+import 'package:renew_atelier/src/independent_performance_tools.dart';
 
 void main() {
   test(

@@ -8,17 +8,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/update/apk_update_installer.dart';
-import 'package:ryza_chat_mvp/src/update/release_source.dart';
-import 'package:ryza_chat_mvp/src/update/update_build_config.dart';
-import 'package:ryza_chat_mvp/src/update/update_dialog.dart';
-import 'package:ryza_chat_mvp/src/update/update_downloader.dart';
-import 'package:ryza_chat_mvp/src/update/update_manifest.dart';
-import 'package:ryza_chat_mvp/src/update/update_models.dart';
-import 'package:ryza_chat_mvp/src/update/update_notes_loader.dart';
-import 'package:ryza_chat_mvp/src/update/update_runtime.dart';
-import 'package:ryza_chat_mvp/src/update/update_service.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/update/apk_update_installer.dart';
+import 'package:renew_atelier/src/update/release_source.dart';
+import 'package:renew_atelier/src/update/update_build_config.dart';
+import 'package:renew_atelier/src/update/update_dialog.dart';
+import 'package:renew_atelier/src/update/update_downloader.dart';
+import 'package:renew_atelier/src/update/update_manifest.dart';
+import 'package:renew_atelier/src/update/update_models.dart';
+import 'package:renew_atelier/src/update/update_notes_loader.dart';
+import 'package:renew_atelier/src/update/update_runtime.dart';
+import 'package:renew_atelier/src/update/update_service.dart';
 
 final class _MemoryStore implements UpdatePreferencesStore {
   UpdatePreferences value = const UpdatePreferences();

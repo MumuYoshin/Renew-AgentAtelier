@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/fish_s2_tags.dart';
+import 'package:renew_atelier/src/fish_s2_tags.dart';
 
 void main() {
   const whisper =

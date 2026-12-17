@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/ai_services.dart';
-import 'package:ryza_chat_mvp/src/service_api_backup.dart';
+import 'package:renew_atelier/src/ai_services.dart';
+import 'package:renew_atelier/src/service_api_backup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

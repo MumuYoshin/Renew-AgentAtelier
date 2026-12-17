@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/chat_segments.dart';
-import 'package:ryza_chat_mvp/src/conversation_collection_store.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
-import 'package:ryza_chat_mvp/src/model_workspace_page.dart';
-import 'package:ryza_chat_mvp/src/settings_screen.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/chat_segments.dart';
+import 'package:renew_atelier/src/conversation_collection_store.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
+import 'package:renew_atelier/src/model_workspace_page.dart';
+import 'package:renew_atelier/src/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

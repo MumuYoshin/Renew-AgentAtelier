@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_motion_semantics.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/independent_performance_tools.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_motion_semantics.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/independent_performance_tools.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

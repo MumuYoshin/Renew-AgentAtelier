@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/image_generation_config.dart';
-import 'package:ryza_chat_mvp/src/image_generation_manager_page.dart';
-import 'package:ryza_chat_mvp/src/image_generation_settings_page.dart';
-import 'package:ryza_chat_mvp/src/image_generation_store.dart';
+import 'package:renew_atelier/src/image_generation_config.dart';
+import 'package:renew_atelier/src/image_generation_manager_page.dart';
+import 'package:renew_atelier/src/image_generation_settings_page.dart';
+import 'package:renew_atelier/src/image_generation_store.dart';
 
 void main() {
   testWidgets('image settings save public config and independent key', (

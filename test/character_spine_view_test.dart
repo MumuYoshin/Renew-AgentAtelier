@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spine_flutter/spine_flutter.dart';
-import 'package:ryza_chat_mvp/src/character_spine_view.dart';
+import 'package:renew_atelier/src/character_spine_view.dart';
 
 class DelayedSkinBundle extends CachingAssetBundle {
   final pending = Completer<ByteData>();

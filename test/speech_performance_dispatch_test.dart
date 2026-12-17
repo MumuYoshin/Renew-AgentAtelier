@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/chat_segments.dart';
-import 'package:ryza_chat_mvp/src/speech_performance_dispatch.dart';
+import 'package:renew_atelier/src/chat_segments.dart';
+import 'package:renew_atelier/src/speech_performance_dispatch.dart';
 
 const _first = RyzaPerformanceSegment(
   speechText: '拍手だね。',

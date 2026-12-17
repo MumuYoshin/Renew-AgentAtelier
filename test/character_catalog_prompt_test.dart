@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_catalog.dart';
+import 'package:renew_atelier/src/character_catalog.dart';
 
 void main() {
   test('Klaudia calls Ryza by the short Chinese and Japanese names', () {

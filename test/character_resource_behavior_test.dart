@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_resource_behavior.dart';
+import 'package:renew_atelier/src/character_resource_behavior.dart';
 
 CharacterResourceBehavior parseProfiles(Map<String, Object?> profiles) =>
     CharacterResourceBehavior.parse(

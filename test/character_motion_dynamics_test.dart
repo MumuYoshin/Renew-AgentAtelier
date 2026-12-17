@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_motion_dynamics.dart';
+import 'package:renew_atelier/src/character_motion_dynamics.dart';
 
 void main() {
   test('gesture transitions retain authored easing and bound invalid data', () {

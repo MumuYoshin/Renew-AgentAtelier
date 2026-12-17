@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/memory_refresh_gate.dart';
+import 'package:renew_atelier/src/memory_refresh_gate.dart';
 
 void main() {
   test('stale completion cannot release a newer refresh after invalidation', () {

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_face_pull_rig.dart';
+import 'package:renew_atelier/src/character_face_pull_rig.dart';
 import 'package:spine_flutter/spine_flutter.dart';
 
 // Actual C++ rendering and geometry only; this never launches the application.

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/foundation.dart';
-import 'package:ryza_chat_mvp/src/model_resource_catalog.dart';
+import 'package:renew_atelier/src/model_resource_catalog.dart';
 
 Uint8List _zip(Map<String, List<int>> files) {
   final archive = Archive();

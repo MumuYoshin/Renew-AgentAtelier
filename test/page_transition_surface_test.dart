@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/page_transition_surface.dart';
+import 'package:renew_atelier/src/page_transition_surface.dart';
 
 void main() {
   Future<void> pumpSurface(

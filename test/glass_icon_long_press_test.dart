@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/glass_ui.dart';
+import 'package:renew_atelier/src/glass_ui.dart';
 
 void main() {
   testWidgets('long press regenerates without also replaying', (tester) async {

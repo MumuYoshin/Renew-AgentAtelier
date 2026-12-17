@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/page_navigation.dart';
+import 'package:renew_atelier/src/page_navigation.dart';
 
 void main() {
   test('page switches return in reverse order without leaving home', () {

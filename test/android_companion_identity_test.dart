@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/android_companion_runtime.dart';
+import 'package:renew_atelier/src/android_companion_runtime.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

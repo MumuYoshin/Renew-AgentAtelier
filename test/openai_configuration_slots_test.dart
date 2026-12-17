@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:ryza_chat_mvp/src/ai_services.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/openai_configuration_slots.dart';
-import 'package:ryza_chat_mvp/src/openai_settings_dialog.dart';
+import 'package:renew_atelier/src/ai_services.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/openai_configuration_slots.dart';
+import 'package:renew_atelier/src/openai_settings_dialog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

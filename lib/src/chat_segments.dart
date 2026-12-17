@@ -2,8 +2,6 @@ import 'app_controller.dart';
 import 'character_expression.dart';
 import 'character_performance.dart';
 import 'character_state.dart';
-import 'npc_chat_contacts.dart';
-import 'fish_drama3_tags.dart';
 import 'fish_asmr_delivery.dart';
 
 enum ChatSpeaker { narrator, ryza, character, translation }
@@ -459,11 +457,7 @@ List<ChatSegment> parseAssistantSegments(
         primaryCharacterId = 'sophie';
       }
       activeCharacterId = activeSpeaker == ChatSpeaker.character
-          ? resolveNpcContactId(
-                  prefix.group(2) ?? '',
-                  primaryCharacterId: defaultPrimaryCharacterId,
-                ) ??
-                prefix.group(2)?.trim().toLowerCase()
+          ? prefix.group(2)?.trim().toLowerCase()
           : null;
       final content = line.substring(prefix.end).trim();
       emptyTranslationNeedsBody =
@@ -477,35 +471,6 @@ List<ChatSegment> parseAssistantSegments(
             primaryCharacterId: activeSpeaker == ChatSpeaker.ryza
                 ? primaryCharacterId
                 : null,
-          ),
-        );
-      }
-      continue;
-    }
-
-    // Historical and streamed output can use a translated display name
-    // instead of 角色[id]. Keep it on the same identity as contact storage.
-    // A name copied inside a translation continuation stays a translation.
-    final namedPrefix = activeSpeaker == ChatSpeaker.translation
-        ? null
-        : _namedNpcSpeakerPrefix.firstMatch(line);
-    final namedId = namedPrefix == null
-        ? null
-        : resolveNpcContactId(
-            namedPrefix.group(1)!,
-            primaryCharacterId: defaultPrimaryCharacterId,
-          );
-    if (namedId != null) {
-      activeSpeaker = ChatSpeaker.character;
-      activeCharacterId = namedId;
-      emptyTranslationNeedsBody = false;
-      final content = line.substring(namedPrefix!.end).trim();
-      if (content.isNotEmpty) {
-        segments.add(
-          ChatSegment(
-            speaker: ChatSpeaker.character,
-            text: content,
-            characterId: namedId,
           ),
         );
       }
@@ -754,9 +719,7 @@ String applyFishEmotionIntensityPerSentence(
             );
           }
           final name = cue.substring(1, cue.length - 1).trim().toLowerCase();
-          if (!_deliveryCues.contains(name) &&
-              !(asmr && name == 'soft') &&
-              !(drama3 && fishDrama3DeliveryCueNames.contains(name))) {
+          if (!_deliveryCues.contains(name) && !(asmr && name == 'soft')) {
             return cue;
           }
           final retained = density == TtsCueDensity.sparse
@@ -1027,13 +990,10 @@ const _klaudiaCharacterIds = {
 
 const klaudiaFishAudioReferenceId = '7b7667d545f94326a7089830d2b55261';
 
-/// MCP also voices Klaudia without requiring an independent REST API key.
 TtsProvider assistantSpeechTtsProvider(
   AssistantSpeechSegment segment, {
   required TtsProvider primaryProvider,
-}) => segment.isPrimary || primaryProvider == TtsProvider.fishAudioMcp
-    ? primaryProvider
-    : TtsProvider.fishAudio;
+}) => segment.isPrimary ? primaryProvider : TtsProvider.fishAudio;
 
 bool isKlaudiaSpeechSegment(
   ChatSegment segment, {

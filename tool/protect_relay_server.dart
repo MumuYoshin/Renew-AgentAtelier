@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ryza_chat_mvp/src/relay/relay_server_config.dart';
+import 'package:renew_atelier/src/relay/relay_server_config.dart';
 
 Future<void> main(List<String> arguments) async {
   try {

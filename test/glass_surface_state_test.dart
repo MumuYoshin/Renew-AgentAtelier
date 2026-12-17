@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/glass_ui.dart';
-import 'package:ryza_chat_mvp/src/liquid_glass_optics.dart';
+import 'package:renew_atelier/src/glass_ui.dart';
+import 'package:renew_atelier/src/liquid_glass_optics.dart';
 
 void main() {
   testWidgets(

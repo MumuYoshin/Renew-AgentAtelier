@@ -3,17 +3,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/foreground_dialog_coordinator.dart';
-import 'package:ryza_chat_mvp/src/update/apk_update_installer.dart';
-import 'package:ryza_chat_mvp/src/update/update_build_config.dart';
-import 'package:ryza_chat_mvp/src/update/update_center_page.dart';
-import 'package:ryza_chat_mvp/src/update/update_dialog.dart';
-import 'package:ryza_chat_mvp/src/update/update_downloader.dart';
-import 'package:ryza_chat_mvp/src/update/update_models.dart';
-import 'package:ryza_chat_mvp/src/update/update_notes_loader.dart';
-import 'package:ryza_chat_mvp/src/update/update_runtime.dart';
-import 'package:ryza_chat_mvp/src/update/update_service.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/foreground_dialog_coordinator.dart';
+import 'package:renew_atelier/src/update/apk_update_installer.dart';
+import 'package:renew_atelier/src/update/update_build_config.dart';
+import 'package:renew_atelier/src/update/update_center_page.dart';
+import 'package:renew_atelier/src/update/update_dialog.dart';
+import 'package:renew_atelier/src/update/update_downloader.dart';
+import 'package:renew_atelier/src/update/update_models.dart';
+import 'package:renew_atelier/src/update/update_notes_loader.dart';
+import 'package:renew_atelier/src/update/update_runtime.dart';
+import 'package:renew_atelier/src/update/update_service.dart';
 
 UpdatePlan _apkPlan() {
   final target = UpdateTargetApk(

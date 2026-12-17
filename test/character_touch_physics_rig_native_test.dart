@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_touch_physics_rig.dart';
+import 'package:renew_atelier/src/character_touch_physics_rig.dart';
 import 'package:spine_flutter/spine_flutter.dart';
 
 // Uses the owned rigs and actual C++ physics without launching an app/device.
@@ -211,24 +211,20 @@ void main() {
 }
 
 void _step(SkeletonDrawable drawable, CharacterTouchPhysicsRig rig) {
-  drawable.update(
-    1 / 60,
-    afterApply: () {
-      final pose = _localPose(drawable.skeleton);
-      final deform = [
-        for (final slot in drawable.skeleton.getSlots()) slot.getDeform(),
-      ];
-      final track = drawable.animationState.getCurrent(0)!;
-      final trackTime = track.getTrackTime();
-      rig.apply(1 / 60);
-      expect(_localPose(drawable.skeleton), orderedEquals(pose));
-      expect([
-        for (final slot in drawable.skeleton.getSlots()) slot.getDeform(),
-      ], equals(deform));
-      expect(track.getTrackTime(), trackTime);
-      expect(track.getAnimation().getName(), 'motion_A_001_idle');
-    },
-  );
+  drawable.update(1 / 60);
+  final pose = _localPose(drawable.skeleton);
+  final deform = [
+    for (final slot in drawable.skeleton.getSlots()) slot.getDeform(),
+  ];
+  final track = drawable.animationState.getCurrent(0)!;
+  final trackTime = track.getTrackTime();
+  rig.apply(1 / 60);
+  expect(_localPose(drawable.skeleton), orderedEquals(pose));
+  expect([
+    for (final slot in drawable.skeleton.getSlots()) slot.getDeform(),
+  ], equals(deform));
+  expect(track.getTrackTime(), trackTime);
+  expect(track.getAnimation().getName(), 'motion_A_001_idle');
 }
 
 List<double> _localPose(Skeleton skeleton) => [
@@ -474,7 +470,10 @@ class _LocalFixture {
       .getPhysicsConstraints()
       .firstWhere((c) => c.getBone().getData().getName() == bone);
 
-  void step() => drawable.update(1 / 60, afterApply: () => rig.apply(1 / 60));
+  void step() {
+    drawable.update(1 / 60);
+    rig.apply(1 / 60);
+  }
 
   void dispose() {
     rig.reset(resetNative: false);

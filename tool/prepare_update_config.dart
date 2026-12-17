@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ryza_chat_mvp/src/update/strict_json.dart';
-import 'package:ryza_chat_mvp/src/update/update_build_config.dart';
+import 'package:renew_atelier/src/update/strict_json.dart';
+import 'package:renew_atelier/src/update/update_build_config.dart';
 
 /// Prepares build definitions only. It never contacts an update service.
 Future<void> main(List<String> arguments) async {

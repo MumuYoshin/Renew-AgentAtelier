@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/protected_character_assets.dart';
-import 'package:ryza_chat_mvp/src/spine36_player.dart';
+import 'package:renew_atelier/src/protected_character_assets.dart';
+import 'package:renew_atelier/src/spine36_player.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

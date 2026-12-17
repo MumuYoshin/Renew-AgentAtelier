@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/alchemy_models.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/story_clock.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/story_clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -174,58 +173,6 @@ void main() {
       ),
       isFalse,
     );
-  });
-
-  test('eating consumes only edible inventory and restores satiety', () async {
-    SharedPreferences.setMockInitialValues({});
-    final controller = await AppController.load();
-    addTearDown(controller.dispose);
-    controller.setStoryClockEnabled(true);
-    controller.setAgentEnabled(true);
-    controller.alchemyState = AlchemyState(
-      inventory: [
-        AlchemyItem(
-          instanceId: 'food',
-          templateId: 'custom_food',
-          customName: '面包',
-          customCategories: const ['food'],
-          quality: 50,
-          quantity: 2,
-          tagIds: const [],
-          acquiredAt: DateTime(2026),
-        ),
-        AlchemyItem(
-          instanceId: 'stone',
-          templateId: 'custom_stone',
-          customName: '石头',
-          customCategories: const ['material'],
-          quality: 50,
-          quantity: 1,
-          tagIds: const [],
-          acquiredAt: DateTime(2026),
-        ),
-      ],
-      history: const [],
-    );
-    final refused = jsonDecode(
-      controller.queryContextTool('consume_inventory_item', {
-        'instance_id': 'stone',
-        'quantity': 1,
-        'purpose': 'eat',
-      }),
-    ) as Map<String, dynamic>;
-    expect(refused['ok'], isFalse);
-    expect(controller.alchemyState.inventory.length, 2);
-    final eaten = jsonDecode(
-      controller.queryContextTool('consume_inventory_item', {
-        'instance_id': 'food',
-        'quantity': 1,
-        'purpose': 'eat',
-      }),
-    ) as Map<String, dynamic>;
-    expect(eaten['ok'], isTrue);
-    expect(controller.storyClock.satiety, 100);
-    expect(controller.alchemyState.inventory.first.quantity, 1);
   });
 
   test('legacy save without clock fields starts with clock disabled', () async {

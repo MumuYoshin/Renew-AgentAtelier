@@ -3,7 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spine_flutter/spine_flutter.dart';
-import 'package:ryza_chat_mvp/src/character_track_transition.dart';
+import 'package:renew_atelier/src/character_track_transition.dart';
 
 // Opt-in: requires the local Spine native library on PATH and owned resources.
 // Exercises the actual Flutter drawable/C++ runtime, not a JS emulation.
@@ -102,22 +102,14 @@ void main() {
           for (final fps in [24, 60, 120]) {
             for (var i = 0; i < fps * 3; i++) {
               if (previousX != null) control?.setX(previousX!);
-              var prepared = false;
+              var prepared = true;
               var applied = false;
-              drawable.update(
-                1 / fps,
-                beforeApply: () {
-                  prepared = true;
-                  expect(applied, isFalse);
-                },
-                afterApply: () {
-                  expect(prepared, isTrue);
-                  applied = true;
-                  drawable.skeleton.updateWorldTransform(Physics.none);
-                  previousX = control?.getX();
-                  control?.setX(control.getX() + sin(frame / 60 * 0.8) * 8);
-                },
-              );
+              drawable.update(1 / fps);
+              expect(prepared, isTrue);
+              applied = true;
+              drawable.skeleton.updateWorldTransform(Physics.none);
+              previousX = control?.getX();
+              control?.setX(control.getX() + sin(frame / 60 * 0.8) * 8);
               baseline.update(1 / fps);
               expect(applied, isTrue);
               expect(

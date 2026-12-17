@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/image_generation_intent.dart';
-import 'package:ryza_chat_mvp/src/image_generation_prompt.dart';
+import 'package:renew_atelier/src/image_generation_intent.dart';
+import 'package:renew_atelier/src/image_generation_prompt.dart';
 
 void main() {
   final bareIntent = detectImageGenerationIntent('生图')!;

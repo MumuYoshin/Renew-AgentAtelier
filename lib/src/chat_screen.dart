@@ -18,9 +18,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:spine_flutter/spine_flutter.dart' hide Color;
 
 import 'ai_services.dart';
-import 'qwen_tts_config.dart';
-import 'fish_mcp_protocol.dart';
-import 'fish_mcp_service.dart';
 import 'continuous_asmr_page.dart';
 import 'auxiliary_llm_tasks.dart';
 import 'performance_planner.dart';
@@ -35,9 +32,6 @@ import 'conversation_motion_policy.dart';
 import 'swipe_collection_selection.dart';
 import 'voice_playback_progress.dart';
 import 'narration_composer_fields.dart';
-import 'npc_messages_page.dart';
-import 'npc_chat_contacts.dart';
-import 'npc_contact_requests.dart';
 import 'app_theme.dart';
 import 'app_localization.dart';
 import 'dialogue_language_guard.dart';
@@ -50,13 +44,7 @@ import 'image_generation_manager_page.dart';
 import 'image_generation_service.dart';
 import 'image_generation_store.dart';
 import 'audio_envelope.dart';
-import 'realtime_call/call_session.dart';
-import 'realtime_call/call_page.dart';
-import 'realtime_call/call_settings.dart';
-import 'realtime_call/call_audio_priority.dart';
-import 'realtime_call/main_chat_voice_panel.dart';
 import 'platform_capabilities.dart';
-import 'virtual_phone_wallpaper_image.dart';
 import 'speech_envelope_loader.dart';
 import 'speech_media_probe.dart';
 import 'speech_file_playback.dart';
@@ -75,7 +63,6 @@ import 'character_track_transition.dart';
 import 'character_idle_behavior.dart';
 import 'character_posture.dart';
 import 'memory_refresh_gate.dart';
-import 'mimo_tts_client.dart';
 import 'protected_character_assets.dart';
 import 'device_agent_tools.dart';
 import 'character_appearance.dart';
@@ -93,13 +80,6 @@ import 'chat_segments.dart';
 import 'frame_rate_controller.dart';
 import 'glass_ui.dart';
 import 'local_save_dialog.dart';
-import 'relay/relay_chat_page.dart';
-import 'relay/relay_service.dart';
-import 'shop_screen.dart';
-import 'world_map_screen.dart';
-import 'alchemy_screen.dart';
-import 'mission_screen.dart';
-import 'alarm_screen.dart';
 import 'settings_screen.dart';
 import 'stage_environment_catalog.dart';
 import 'runtime_log.dart';
@@ -110,8 +90,6 @@ import 'tts_text_normalizer.dart';
 import 'tts_duration_guard.dart';
 import 'tts_audio_quality.dart';
 import 'speech_preparation.dart';
-import 'local_tts_client.dart';
-import 'local_tts_models.dart';
 import 'appearance_picker_page.dart';
 import 'character_spine_view.dart';
 import 'character_live2d_view.dart';
@@ -122,8 +100,6 @@ import 'local_scene_store.dart';
 import 'skin_import_controls.dart';
 import 'character_face_pull_rig.dart';
 import 'character_touch_physics_rig.dart';
-import 'virtual_phone.dart';
-import 'virtual_phone_wallpaper_page.dart';
 import 'update/update_runtime.dart';
 import 'update/resource_resolver.dart';
 import 'update/resource_audio.dart';
@@ -228,8 +204,7 @@ class ChatScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onMenuPressed,
-    required this.onShopPressed,
-    this.relayService,
+    required this.onSettingsPressed,
     required this.hideUi,
     this.onFullscreenChanged,
     this.onCharacterReady,
@@ -245,8 +220,7 @@ class ChatScreen extends StatefulWidget {
 
   final AppController controller;
   final VoidCallback onMenuPressed;
-  final VoidCallback onShopPressed;
-  final RelayService? relayService;
+  final VoidCallback onSettingsPressed;
   final bool hideUi;
   final ValueChanged<bool>? onFullscreenChanged;
   final VoidCallback? onCharacterReady;
@@ -348,10 +322,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       widget.imageGenerationService ?? ImageGenerationService();
   final Map<String, ImageGenerationCancellationToken>
   _imageGenerationCancellations = {};
-  final _fishMcpService = FishMcpService.instance;
-  final _dashScopeTtsClient = DashScopeTtsClient();
   final _genericTtsClient = GenericTtsClient();
-  final _mimoTtsClient = MimoTtsClient();
   late final _secretStore = widget.secretStore ?? const SecretStore();
   ImageGenerationStore get _imageGenerationStore =>
       widget.imageGenerationStore ?? widget.controller.imageGenerationStore;
@@ -446,10 +417,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   bool _spineReady = false;
   bool _isReplying = false;
-  late final RealtimeCallController _calls;
-  bool _mainVoiceVisible = false;
-  bool _callWasActive = false;
-  CallUiPhase _lastCallUiPhase = CallUiPhase.idle;
   bool _isContinuing = false;
   bool _isSuggestingReply = false;
   bool _isCharacterSpeaking = false;
@@ -684,13 +651,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   int _motionGeneration = 0;
   int _replyGeneration = 0;
-  ({
-    NpcContactRequest request,
-    String replyId,
-    String characterId,
-    int revision,
-  })?
-  _contactFollowUp;
+  final Stopwatch _spineFrameWatch = Stopwatch();
+  double _spineUpdateDelta = 1 / 60;
+
+  double _advanceSpineFrameDelta() {
+    if (!_spineFrameWatch.isRunning) {
+      _spineFrameWatch.start();
+      _spineUpdateDelta = 1 / 60;
+      return _spineUpdateDelta;
+    }
+    final elapsed = _spineFrameWatch.elapsedMicroseconds / 1000000.0;
+    _spineFrameWatch.reset();
+    _spineUpdateDelta = elapsed.clamp(0.0, 0.05);
+    return _spineUpdateDelta;
+  }
+
   final _memoryRefreshGate = MemoryRefreshGate();
   final _longTermMemoryCooldown = MemoryBatchRetryCooldown();
   Future<void> Function()? _pendingMemoryRefresh;
@@ -739,13 +714,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _calls = RealtimeCallController(
-      app: widget.controller,
-      canStart: () =>
-          !_awaitingWake && !_isReplying && !widget.controller.continuousAsmr,
-    );
-    _calls.addListener(_handleCallChanged);
-    widget.controller.addDataResetListener(_calls.prepareForDataReset);
     _companionStopped = _companionRuntime.stopRequested;
     _companionRuntime.addListener(_handleCompanionRuntimeChange);
     WidgetsBinding.instance.addObserver(this);
@@ -766,8 +734,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _spineController = _createSpineController(_appearance);
     }
     _seatObjectController = SpineWidgetController(
-      targetFramesPerSecond:
-          widget.controller.frameRate.effectiveFramesPerSecond,
       onInitialized: (controller) {
         // The object has no gameplay animation; keep its setup pose.
         controller.animationState.getData().setDefaultMix(0.2);
@@ -809,19 +775,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   SpineWidgetController _createSpineController(CharacterAppearance appearance) {
     late final SpineWidgetController spineController;
     spineController = SpineWidgetController(
-      targetFramesPerSecond:
-          widget.controller.frameRate.effectiveFramesPerSecond,
-      onBeforeUpdateWorldTransforms: _restoreProceduralRig,
-      onBeforeApplyAnimation: _prepareSpeechFrame,
-      onAfterApplyAnimation: (controller) {
+      onBeforeUpdateWorldTransforms: (controller) {
+        _advanceSpineFrameDelta();
+        _restoreProceduralRig(controller);
+        _prepareSpeechFrame(controller);
         _applySpeakingHeadMotion(controller);
         _wakePerformance?.applyTearOpacity(controller.skeleton);
-        _touchPhysics.apply(controller.updateDelta);
+        _touchPhysics.apply(_spineUpdateDelta);
       },
       onAfterUpdateWorldTransforms: (controller) =>
-          _facePull.apply(controller.updateDelta),
-      maxDeltaTime: 0.05,
-      paintOverflow: const EdgeInsets.only(top: 160),
+          _facePull.apply(_spineUpdateDelta),
       onInitialized: (controller) {
         // fromDrawable initializes synchronously while its parent is building.
         // A skin may also be replaced before this frame has finished.
@@ -882,9 +845,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _handleFrameRateChange() {
-    final target = widget.controller.frameRate.effectiveFramesPerSecond;
-    _spineController?.targetFramesPerSecond = target;
-    _seatObjectController.targetFramesPerSecond = target;
+    // Standard spine_flutter 4.2.36 drives frames via Flutter's Ticker.
   }
 
   void _handleSceneResourcesChanged() {
@@ -1020,9 +981,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _resetConversationWorkForDataReplacement() {
-    _mainVoiceVisible = false;
     _cancelFacePull();
-    _contactFollowUp = null;
     _recentDialogueActions.clear();
     _recentAmbientGroupIds.clear();
     _lastSemanticActionAt = null;
@@ -2262,7 +2221,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final name = _windAnimationName;
     if (name == null) return;
     final strength = _windEnvelope.advance(
-      controller.updateDelta,
+      _spineUpdateDelta,
       characterWindForStage(widget.controller.selectedStageId),
     );
     final state = controller.animationState;
@@ -2284,28 +2243,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     entry.setAlpha(strength);
   }
 
-  void _handleCallChanged() {
-    if (!mounted) return;
-    final wasActive = _callWasActive;
-    final phase = _calls.snapshot.phase;
-    final phaseChanged = phase != _lastCallUiPhase;
-    _lastCallUiPhase = phase;
-    if (_calls.active && !_callWasActive) _cancelSpeechPlayback();
-    _callWasActive = _calls.active;
-    if (_calls.speaking &&
-        _calls.snapshot.contact?.id ==
-            'primary:${widget.controller.activeConversationScopeId}') {
-      if (!_isCharacterSpeaking) _startSpeakingAnimation();
-    } else if (_isCharacterSpeaking &&
-        _speechCancellation == null &&
-        (wasActive || _callWasActive)) {
-      _stopSpeakingAnimation();
-    }
-    // Captions and elapsed time repaint their small controls through the shared
-    // controller. Do not rebuild the character scene for every clock tick.
-    if (phaseChanged) setState(() {});
-  }
-
   void _prepareSpeechFrame(SpineWidgetController controller) {
     final wake = _wakePerformance;
     if (wake != null) {
@@ -2314,7 +2251,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           widget.pageActive &&
           !widget.pauseCharacterAnimation &&
           (lifecycle == null || lifecycle == AppLifecycleState.resumed);
-      wake.advance(visible ? controller.updateDelta : 0);
+      wake.advance(visible ? _spineUpdateDelta : 0);
       if (wake.finished && !_wakeCompletionScheduled) {
         _wakeCompletionScheduled = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2323,16 +2260,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           }
         });
       }
-      return;
-    }
-    if (_calls.active &&
-        _calls.snapshot.contact?.id ==
-            'primary:${widget.controller.activeConversationScopeId}') {
-      final energy = _calls.speaking ? _calls.playbackLevel.value : 0.0;
-      _currentSpeechEnergy = energy;
-      _lipSyncEntry?.setTrackTime(
-        (_lipSyncEntry?.getAnimation().getDuration() ?? 0) * energy * 0.48,
-      );
       return;
     }
     final playing =
@@ -2360,7 +2287,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _applySpeakingHeadMotion(SpineWidgetController controller) {
-    final delta = controller.updateDelta;
+    final delta = _spineUpdateDelta;
     // Resolve gaze against this frame's authored world pose, without advancing
     // physics. The drawable steps physics once AFTER these local offsets.
     controller.skeleton.updateWorldTransform(Physics.none);
@@ -2546,7 +2473,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     final offsets = _bodyGaze.sample(
       direction: offset / 140,
-      delta: controller.updateDelta,
+      delta: _spineUpdateDelta,
       influence: influence,
       standing: _appearance.isStanding,
       crossLegged: _sittingId == 'sitting_agura',
@@ -3417,9 +3344,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _cancelWakePerformance(nativeAlive: false);
-    widget.controller.removeDataResetListener(_calls.prepareForDataReset);
-    _calls.removeListener(_handleCallChanged);
-    _calls.dispose();
     _companionRuntime.removeListener(_handleCompanionRuntimeChange);
     LocalSceneStore.instance.removeListener(_handleSceneResourcesChanged);
     _modelCatalogRevision.dispose();
@@ -3459,7 +3383,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _audioPositionSubscription?.cancel();
     _playerStateSubscription?.cancel();
     _audioPlayer.dispose();
-    _mimoTtsClient.close();
     for (final token in _imageGenerationCancellations.values) {
       token.cancel();
     }
@@ -3708,92 +3631,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return area.abs() / 2;
   }
 
-  Iterable<String> _recentNpcIdsFromMainDialogue() {
-    final recent = widget.controller.messages
-        .where(
-          (message) =>
-              !message.isUser &&
-              !message.isFailure &&
-              message.text.trim().isNotEmpty,
-        )
-        .toList(growable: false);
-    final ids = <String>{};
-    // A scene response can end in a narrator or protagonist line. Keep a small,
-    // recent window so an NPC that spoke just before that tail remains the
-    // target, but refuse to guess when multiple NPCs are present.
-    for (final message in recent.reversed.take(3)) {
-      ids.addAll(
-        NpcContactRequestDetector.speakingContactIds(
-          message.text,
-          contacts: widget.controller.npcChatContacts,
-          primaryCharacterId: widget.controller.activeCharacterId,
-        ),
-      );
-    }
-    return ids.length == 1 ? List<String>.unmodifiable(ids) : const [];
-  }
-
-  NpcContactRequest? _takeContactFollowUp() {
-    final previous = _contactFollowUp;
-    _contactFollowUp = null;
-    if (previous == null ||
-        !_conversationIsCurrent(previous.characterId, previous.revision)) {
-      return null;
-    }
-    final last = widget.controller.messages.lastOrNull;
-    if (last == null ||
-        last.id != previous.replyId ||
-        last.isUser ||
-        last.isFailure) {
-      return null;
-    }
-    return previous.request;
-  }
-
-  void _rememberContactFollowUp(
-    NpcContactRequest request,
-    String reply, {
-    required int revision,
-    required String characterId,
-  }) {
-    if (!_conversationIsCurrent(characterId, revision)) return;
-    final last = widget.controller.messages.lastOrNull;
-    if (last == null || last.isUser || last.isFailure || last.text != reply) {
-      return;
-    }
-    final continued = NpcContactRequestDetector.continuableRequest(
-      reply,
-      request,
-      primaryCharacterId: characterId,
-      contacts: widget.controller.npcChatContacts,
-    );
-    if (continued == null) return;
-    _contactFollowUp = (
-      request: continued,
-      replyId: last.id,
-      characterId: characterId,
-      revision: revision,
-    );
-  }
-
   Future<void> _sendMessage({String? automaticPrompt}) async {
     if (_awaitingWake) return;
-    if (_calls.active) {
-      if (automaticPrompt == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              widget.controller.interfaceLanguage.text(
-                '请先结束实时通话。',
-                'End the voice call first.',
-                '先に音声通話を終了してください。',
-              ),
-            ),
-          ),
-        );
-      }
-      return;
-    }
     final rawText = _inputController.text.trim();
     final narration = _narrationInputController.text.trim();
     final narrationBottom = _narrationBottomInputController.text.trim();
@@ -3821,26 +3660,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final personalityPreferences = widget.controller
         .interpretPersonality(text)
         .preferences;
-    final precedingContactRequest = _takeContactFollowUp();
-    // Keep contact intent with this generation. Cancelled or failed replies
-    // must not leave an invitation for a later reply or a different save.
-    final contactRequest = isAutomatic
-        ? null
-        : NpcContactRequestDetector.detect(
-            [narration, rawText, narrationBottom].join('\n'),
-            contacts: widget.controller.npcChatContacts,
-            fallbackContactIds: _recentNpcIdsFromMainDialogue(),
-            precedingRequest: precedingContactRequest,
-            allowUnresolvedTarget: true,
-          );
-    if (contactRequest != null) {
-      RuntimeLog.instance.info(
-        'CharacterContacts',
-        '联系请求已识别：channel=${contactRequest.channel.name}，targets=${contactRequest.contactIds.join(',')}，待 NPC 本人回应',
-      );
-    }
-    final contactRequestRevision = widget.controller.dataRevision;
-    final contactRequestCharacter = widget.controller.activeCharacterId;
     final imageIntent = isAutomatic
         ? null
         : detectImageGenerationIntent(
@@ -3899,20 +3718,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         widget.controller.recordDeterministicMemoryForLastTurn();
       }
       _showLatestAssistantFromStartIfOverflow();
-      if (contactRequest != null) {
-        _rememberContactFollowUp(
-          contactRequest,
-          reply,
-          revision: contactRequestRevision,
-          characterId: contactRequestCharacter,
-        );
-        await _offerNpcContactAddition(
-          contactRequest,
-          reply,
-          expectedRevision: contactRequestRevision,
-          primaryCharacterId: contactRequestCharacter,
-        );
-      }
       if (!mounted || generation != _replyGeneration) return;
       await _playTtsIfConfigured(reply);
       if (!mounted || generation != _replyGeneration) return;
@@ -3984,7 +3789,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             independentPerformance: true,
             currentInput: text,
             performanceContext: _buildPerformancePromptContext(),
-            contactRequestIds: contactRequest?.contactIds ?? const [],
           ),
           messages: widget.controller.contextMessagesForModel(
             pending: isAutomatic ? ChatMessage(text: text, isUser: true) : null,
@@ -4013,10 +3817,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       }
       if (generation != _replyGeneration) return;
       var reply = widget.controller.messages.last.text;
-      reply = NpcContactRequestDetector.normalizeContactSpeakers(
-        reply,
-        widget.controller.npcChatContacts,
-      );
       reply = await ensureAssistantReplyLanguages(
         source: reply,
         replyLanguage: requestReplyLanguage,
@@ -4061,23 +3861,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       // Commit before any translation, performance planning or audio work.
       widget.controller.completeLlmDialogueTurn(signalTurn);
       signalTurn = null;
-      // Contact consent belongs to the completed dialogue, independently of
-      // translation, performance planning and optional audio availability.
-      if (contactRequest != null) {
-        _rememberContactFollowUp(
-          contactRequest,
-          reply,
-          revision: contactRequestRevision,
-          characterId: contactRequestCharacter,
-        );
-        await _offerNpcContactAddition(
-          contactRequest,
-          reply,
-          expectedRevision: contactRequestRevision,
-          primaryCharacterId: contactRequestCharacter,
-        );
-        if (!mounted || generation != _replyGeneration) return;
-      }
       if (requestIndependentTranslation &&
           widget.controller.messages.isNotEmpty &&
           widget.controller.messages.last.text == reply &&
@@ -4320,7 +4103,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (!mounted || generation != _replyGeneration) return;
     } on Object catch (error, stackTrace) {
       if (generation != _replyGeneration) return;
-      _contactFollowUp = null;
       RuntimeLog.instance.error('AI', error, stackTrace);
       _stopSpeakingAnimation();
       widget.controller.failAssistantStream(error.toString());
@@ -4343,104 +4125,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _offerNpcContactAddition(
-    NpcContactRequest request,
-    String reply, {
-    required int expectedRevision,
-    required String primaryCharacterId,
-  }) async {
-    if (!_conversationIsCurrent(primaryCharacterId, expectedRevision)) {
-      return;
-    }
-    final acceptedIds = NpcContactRequestDetector.acceptedContactIds(
-      reply,
-      request,
-      primaryCharacterId: primaryCharacterId,
-      contacts: widget.controller.npcChatContacts,
-    );
-    RuntimeLog.instance.info(
-      'CharacterContacts',
-      '联系请求回复判定：requested=${request.contactIds.join(',')}，speakers=${NpcContactRequestDetector.speakingContactIds(reply, contacts: widget.controller.npcChatContacts, primaryCharacterId: primaryCharacterId).join(',')}，accepted=${acceptedIds.join(',')}',
-    );
-    final contacts = acceptedIds
-        .map(
-          (id) => widget.controller.npcChatContacts
-              .where((contact) => contact.id == id)
-              .firstOrNull,
-        )
-        .whereType<NpcChatContact>()
-        .where((contact) => !widget.controller.isNpcContactAdded(contact.id))
-        .toList();
-    if (contacts.isEmpty) return;
-    // An explicit confirmation (including dismissal) consumes this invitation.
-    // A declined dialog must not reopen just because a channel is mentioned.
-    _contactFollowUp = null;
-    final language = widget.controller.interfaceLanguage;
-    final channel = request.channel.label;
-    String? selectedId;
-    if (contacts.length == 1) {
-      final contact = contacts.single;
-      final add = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(language.text('添加联系人', 'Add contact', '連絡先を追加')),
-          scrollable: true,
-          content: Text(
-            language.text(
-              '${contact.names.chinese}同意通过$channel联系。要将其加入虚拟手机的信息联系人吗？',
-              '${contact.names.english} agreed to exchange contacts through $channel. Add this NPC to the virtual phone messages?',
-              '${contact.names.japanese}が$channelでの連絡に同意しました。仮想スマホの連絡先に追加しますか？',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(language.text('暂不添加', 'Not now', '今は追加しない')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(language.text('加入信息', 'Add to messages', 'メッセージに追加')),
-            ),
-          ],
-        ),
-      );
-      if (add == true) selectedId = contact.id;
-    } else {
-      selectedId = await showDialog<String>(
-        context: context,
-        builder: (context) => SimpleDialog(
-          title: Text(
-            language.text('选择要添加的联系人', 'Choose a contact', '追加する連絡先を選択'),
-          ),
-          children: [
-            for (final contact in contacts)
-              SimpleDialogOption(
-                onPressed: () => Navigator.of(context).pop(contact.id),
-                child: Text(contact.names.forLanguage(language)),
-              ),
-          ],
-        ),
-      );
-    }
-    if (!mounted ||
-        selectedId == null ||
-        !_conversationIsCurrent(primaryCharacterId, expectedRevision)) {
-      return;
-    }
-    if (widget.controller.addNpcContact(selectedId)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            language.text('已加入信息联系人', 'Added to messages', 'メッセージの連絡先に追加しました'),
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _suggestUserReply() async {
     if (_awaitingWake ||
-        _calls.active ||
         _isReplying ||
         _isSuggestingReply ||
         widget.controller.messages.isEmpty) {
@@ -4560,7 +4246,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _checkIdleUser() {
-    if (_awaitingWake || _calls.active) return;
+    if (_awaitingWake) return;
     if (!mounted ||
         !widget.pageActive ||
         widget.controller.continuousAsmr ||
@@ -4597,20 +4283,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openContinuousAsmr() async {
-    if (_calls.active) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.controller.interfaceLanguage.text(
-              '请先结束实时通话。',
-              'End the voice call first.',
-              '先に音声通話を終了してください。',
-            ),
-          ),
-        ),
-      );
-      return;
-    }
     if (_isReplying) _cancelReply();
     _cancelSpeechPlayback();
     _stopSpeakingAnimation();
@@ -4661,7 +4333,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _cancelReply() {
     if (!_isReplying) return;
-    _contactFollowUp = null;
     _replyGeneration += 1;
     final iterator = _replyIterator;
     _replyIterator = null;
@@ -4681,7 +4352,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _undoLastMessage() {
-    _contactFollowUp = null;
     if (_isReplying) _cancelReply();
     _cancelSpeechPlayback();
     if (widget.controller.removeFailedReplies()) return;
@@ -4725,8 +4395,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     Map<String, dynamic> sharedContext = const {},
   }) async {
     if (!widget.controller.fishTtsEnabled ||
-        !widget.controller.independentSpeechPerformance ||
-        widget.controller.ttsProvider == TtsProvider.local) {
+        !widget.controller.independentSpeechPerformance) {
       return null;
     }
     final intensity = widget.controller.ttsEmotionIntensity;
@@ -4748,7 +4417,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             intensity: intensity,
             density: density,
             asmr: asmr,
-            drama3: widget.controller.fishMcpUsesDrama3,
             complete: complete,
           )
           .timeout(const Duration(seconds: 8));
@@ -4901,56 +4569,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final apiKey = hasPrimary && widget.controller.ttsProvider.requiresApiKey
         ? await _secretStore.readTtsKey(widget.controller.ttsProvider)
         : '';
-    final fishApiKey =
-        hasKlaudia && widget.controller.ttsProvider != TtsProvider.fishAudioMcp
+    final fishApiKey = hasKlaudia
         ? widget.controller.ttsProvider == TtsProvider.fishAudio && hasPrimary
               ? apiKey
               : await _secretStore.readTtsKey(TtsProvider.fishAudio)
         : '';
-    if (widget.controller.ttsProvider == TtsProvider.fishAudioMcp &&
-        !_fishMcpService.isReady) {
-      await _fishMcpService.restoreConnection();
-      if (!performanceIsCurrent() ||
-          initialSpeechGeneration != _speechPlaybackGeneration) {
-        return;
-      }
-    }
     final missingProviderSettings = switch (widget.controller.ttsProvider) {
       TtsProvider.fishAudio =>
         widget.controller.activeFishAudioReferenceId.isEmpty,
-      TtsProvider.fishAudioMcp => !_fishMcpService.isReady,
-      TtsProvider.dashScope =>
-        widget.controller.dashScopeTtsBaseUrl.isEmpty ||
-            widget.controller.activeDashScopeTtsVoice.isEmpty,
       TtsProvider.generic =>
         widget.controller.genericTtsBaseUrl.isEmpty ||
             widget.controller.activeGenericTtsVoice.isEmpty,
-      TtsProvider.mimo => widget.controller.mimoTts.validationError != null,
-      TtsProvider.local => false,
     };
-    final primaryReady = !hasPrimary
-        ? false
-        : widget.controller.ttsProvider == TtsProvider.local
-        ? await LocalTtsModelStore.instance.isReadyFor(
-            candidateSegments
-                .firstWhere((segment) => segment.isPrimary)
-                .speechText,
-            widget.controller.characterReplyLanguage,
-          )
-        : (widget.controller.ttsProvider == TtsProvider.fishAudioMcp
-              ? !missingProviderSettings
-              : apiKey.isNotEmpty && !missingProviderSettings);
+    final primaryReady = hasPrimary && apiKey.isNotEmpty && !missingProviderSettings;
     final klaudiaReady =
-        widget.controller.ttsProvider == TtsProvider.fishAudioMcp
-        ? _fishMcpService.isReady
-        : fishApiKey.isNotEmpty &&
-              widget.controller.fishAudioBaseUrl.trim().isNotEmpty &&
-              widget.controller.fishAudioModel.trim().isNotEmpty;
+        fishApiKey.isNotEmpty &&
+        widget.controller.fishAudioBaseUrl.trim().isNotEmpty &&
+        widget.controller.fishAudioModel.trim().isNotEmpty;
     final segments = candidateSegments
         .where((segment) => segment.isPrimary ? primaryReady : klaudiaReady)
         .toList(growable: false);
     if (segments.isEmpty) {
-      RuntimeLog.instance.warning('TTS', '跳过合成：当前人物或相应发言者的语音模型与服务配置未就绪');
+      RuntimeLog.instance.warning('TTS', '跳過合成：目前人物或相應發言者的語音模型與服務設定未就緒');
       await applyWithoutSpeech();
       return;
     }
@@ -4959,8 +4599,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     final generation = ++_speechPlaybackGeneration;
-    // One voice position for the whole reply, including prefetched sentences.
-    // Changing settings during playback affects the next reply only.
     final asmr = widget.controller.asmrModeEnabled;
     final stereoEnabled = widget.controller.ttsStereoEnabled;
     final stereoPosition = widget.controller.ttsStereoPosition;
@@ -4996,7 +4634,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         RuntimeLog.instance.infoRateLimited(
           'ActionPlanner',
           'performance-dispatch',
-          '台词演出分发：主角段落${cue.ordinal}；动作=${cue.performance.motionGroupIds.join(',')}；语音已结束=$playbackFinished',
+          '台詞演出分發：主角段落${cue.ordinal}；動作=${cue.performance.motionGroupIds.join(',')}；語音已結束=$playbackFinished',
         );
         _applySpeechSegmentPerformance(cue.performance);
       }
@@ -5021,7 +4659,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           if (aligned == null) {
             RuntimeLog.instance.warning(
               'ActionPlanner',
-              '表演规划段落与语音正文不一致，跳过晚到动作',
+              '表演規劃段落與語音正文不一致，跳過晚到動作',
             );
             return;
           }
@@ -5037,21 +4675,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           applyDispatched(dispatch.setPlan(aligned));
         },
         onError: (Object error, StackTrace stackTrace) {
-          RuntimeLog.instance.warning('ActionPlanner', '晚到表演规划失败：$error');
+          RuntimeLog.instance.warning('ActionPlanner', '晚到表演規劃失敗：$error');
         },
       );
     }
     try {
       final model = switch (widget.controller.ttsProvider) {
         TtsProvider.fishAudio => widget.controller.fishAudioModel,
-        TtsProvider.fishAudioMcp =>
-          widget.controller.fishMcpModel.isEmpty
-              ? 'MCP tools/list tool'
-              : widget.controller.fishMcpModel,
-        TtsProvider.dashScope => widget.controller.dashScopeTtsModel,
         TtsProvider.generic => widget.controller.genericTtsModel,
-        TtsProvider.mimo => widget.controller.mimoTts.model,
-        TtsProvider.local => 'CosyVoice 3 (MNN)',
       };
       RuntimeLog.instance.info(
         'TTS',
@@ -5313,13 +4944,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error is FishMcpException
-                ? '${failedProvider.label} 语音生成失败：${error.message}'
-                : error is TtsAudioQualityException
+            error is TtsAudioQualityException
                 ? '${failedProvider.label}：${error.message}'
                 : error is TtsAudioTooLongException
-                ? '${failedProvider.label} 返回的语音明显超长，已停止播放；文本回复不受影响'
-                : '${failedProvider.label} 语音生成失败，文本回复不受影响',
+                ? '${failedProvider.label} 返回的語音明顯超長，已停止播放；文字回覆不受影響'
+                : '${failedProvider.label} 語音生成失敗，文字回覆不受影響',
           ),
         ),
       );
@@ -5336,8 +4965,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     required bool stereoEnabled,
     required TtsStereoPosition stereoPosition,
   }) async {
-    // Request the provider-compatible format, then locally decode and balance
-    // it into standard PCM16 WAV before playback and lip-sync analysis.
     final provider = assistantSpeechTtsProvider(
       segment,
       primaryProvider: widget.controller.ttsProvider,
@@ -5345,11 +4972,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final replyLanguage = widget.controller.characterReplyLanguage;
     final requestedSpeed = widget.controller.fishAudioSpeed;
     var actualProvider = provider;
-    final playbackFormat = provider == TtsProvider.mimo
-        ? 'wav'
-        : Platform.isAndroid
-        ? 'mp3'
-        : 'wav';
+    final playbackFormat = Platform.isAndroid ? 'mp3' : 'wav';
     final ttsText = compressRepeatedTtsPunctuation(segment.speechText);
     final plainText = displayTextForAssistantSegment(
       ChatSegment(speaker: segment.speaker, text: ttsText),
@@ -5373,97 +4996,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               emotionIntensity,
               density: widget.controller.ttsCueDensity,
               asmr: asmr,
-              drama3:
-                  provider == TtsProvider.fishAudioMcp &&
-                  widget.controller.fishMcpUsesDrama3,
             )
           : plainText,
       asmr: asmr,
     );
-    Future<String> synthesizeFishMcpWithFallback({
-      required String text,
-      required String format,
-      required double speed,
-      required TtsEmotionIntensity emotionIntensity,
-    }) async {
-      final connected =
-          _fishMcpService.isReady || await _fishMcpService.restoreConnection();
-      if (!mounted || generation != _speechPlaybackGeneration) {
-        throw FishMcpException(
-          stage: 'cancelled',
-          code: 'request_cancelled',
-          message: '当前语音请求已取消，未提交生成。',
-        );
-      }
-      if (!connected) {
-        // Connection recovery is never a reason to switch to billable REST.
-        throw FishMcpException(
-          stage: 'connection',
-          code: 'oauth_restore_failed',
-          message: 'Fish Audio MCP 未恢复连接，请在语音设置中检查 OAuth 授权后重试。',
-        );
-      }
-      try {
-        final referenceId = fishReferenceIdForAssistantSpeech(
-          segment,
-          primaryReferenceId: widget.controller.fishMcpVoiceForMode(asmr: asmr),
-        );
-        return await _fishMcpService.synthesize(
-          isCurrent: () => mounted && generation == _speechPlaybackGeneration,
-          text: text,
-          voice: referenceId.trim().isEmpty ? null : referenceId.trim(),
-          model: widget.controller.fishMcpModel.trim().isEmpty
-              ? null
-              : widget.controller.fishMcpModel.trim(),
-          language: switch (replyLanguage) {
-            AppLanguage.chinese => 'zh',
-            AppLanguage.japanese => 'ja',
-            AppLanguage.english => 'en',
-          },
-          format: format,
-          speed: speed,
-        );
-      } on Object catch (error) {
-        RuntimeLog.instance.warning(
-          'TTS',
-          'Fish MCP 合成失败：${redactFishMcpText(error.toString())}',
-        );
-        if (!widget.controller.fishMcpAutoFallback ||
-            !(error is FishMcpException && error.allowsRestFallback)) {
-          rethrow;
-        }
-        final fallbackKey = await _secretStore.readFishAudioKey();
-        if (!mounted || generation != _speechPlaybackGeneration) rethrow;
-        final fallbackModel = widget.controller.fishMcpRestFallbackModel;
-        final fallbackReferenceId = fishReferenceIdForAssistantSpeech(
-          segment,
-          primaryReferenceId: widget.controller.fishAudioReferenceIdForMode(
-            asmr: asmr,
-            model: fallbackModel,
-          ),
-        );
-        if (fallbackKey.isEmpty || fallbackReferenceId.isEmpty) {
-          rethrow;
-        }
-        RuntimeLog.instance.warning(
-          'TTS',
-          'Fish MCP 未提交生成请求，按已启用的设置回退 Fish Audio REST，'
-              'requestedModel=$fallbackModel：$error',
-        );
-        actualProvider = TtsProvider.fishAudio;
-        return _fishAudioClient.synthesize(
-          apiKey: fallbackKey,
-          referenceId: fallbackReferenceId,
-          model: fallbackModel,
-          format: format,
-          latency: widget.controller.fishAudioLatency,
-          speed: speed,
-          baseUrl: widget.controller.fishAudioBaseUrl,
-          temperature: emotionIntensity.fishTemperature,
-          text: text,
-        );
-      }
-    }
 
     Future<String> synthesizeOnce() => switch (provider) {
       TtsProvider.fishAudio => _fishAudioClient.synthesize(
@@ -5482,32 +5018,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         temperature: emotionIntensity.fishTemperature,
         text: fishText,
       ),
-      TtsProvider.fishAudioMcp => synthesizeFishMcpWithFallback(
-        text: fishText,
-        format: playbackFormat,
-        speed: requestedSpeed,
-        emotionIntensity: emotionIntensity,
-      ),
-      TtsProvider.dashScope => _dashScopeTtsClient.synthesize(
-        apiKey: apiKey,
-        baseUrl: widget.controller.dashScopeTtsBaseUrl,
-        model: widget.controller.dashScopeTtsModel,
-        voice: widget.controller.activeDashScopeTtsVoice,
-        language: widget.controller.dashScopeTtsLanguage,
-        options: widget.controller.dashScopeTtsOptions,
-        instructions:
-            QwenTtsConfig.supportsInstructions(
-              widget.controller.dashScopeTtsModel,
-              voice: widget.controller.activeDashScopeTtsVoice,
-            )
-            ? mergeTtsInstructions(
-                '${widget.controller.dashScopeTtsInstructions} $voiceDirection'
-                    .trim(),
-                emotionIntensity,
-              )
-            : '',
-        text: plainText,
-      ),
       TtsProvider.generic => _genericTtsClient.synthesize(
         apiKey: apiKey,
         baseUrl: widget.controller.genericTtsBaseUrl,
@@ -5524,43 +5034,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             : '',
         text: plainText,
       ),
-      TtsProvider.mimo => _mimoTtsClient.synthesize(
-        config: widget.controller.mimoTts,
-        language: replyLanguage,
-        apiKey: apiKey,
-        text: ttsText,
-        intensity: emotionIntensity,
-        density: widget.controller.ttsCueDensity,
-        asmr: asmr,
-      ),
-      TtsProvider.local => LocalTtsClient.instance.synthesize(
-        text: plainText,
-        preferredLanguage: replyLanguage,
-        voiceProfileId: widget.controller.localTtsVoiceProfileId,
-      ),
     };
 
-    // A completed/uncertain MCP request must never be regenerated merely
-    // because local decoding or duration validation failed.
-    final maxAttempts = provider == TtsProvider.fishAudioMcp ? 1 : 2;
+    const maxAttempts = 2;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (!mounted || generation != _speechPlaybackGeneration) {
-        throw const AiServiceException('语音播放已取消');
+        throw const AiServiceException('語音播放已取消');
       }
       var path = await synthesizeOnce();
       _temporarySpeechPaths.add(path);
       try {
         if (generation != _speechPlaybackGeneration) {
-          throw const AiServiceException('语音播放已取消');
+          throw const AiServiceException('語音播放已取消');
         }
         final balanced = await balanceSpeechLoudness(
           path,
           asmr: asmr,
           stereoEnabled: stereoEnabled,
           stereoPosition: stereoPosition,
-          preserveQuietLevels:
-              actualProvider == TtsProvider.fishAudio ||
-              actualProvider == TtsProvider.fishAudioMcp,
+          preserveQuietLevels: actualProvider == TtsProvider.fishAudio,
         );
         if (balanced != path) {
           _temporarySpeechPaths.add(balanced);
@@ -5568,27 +5060,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           path = balanced;
         }
         if (generation != _speechPlaybackGeneration) {
-          throw const AiServiceException('语音播放已取消');
+          throw const AiServiceException('語音播放已取消');
         }
         final bytes = await File(path).readAsBytes();
         final envelope = await loadSpeechEnvelope(path, bytes);
         if (!mounted || generation != _speechPlaybackGeneration) {
-          throw const AiServiceException('语音播放已取消');
+          throw const AiServiceException('語音播放已取消');
         }
         final actualDuration = envelope == null && Platform.isWindows
             ? await probeSpeechDuration(path)
             : ttsAudioDuration(envelope);
         if (!mounted || generation != _speechPlaybackGeneration) {
-          throw const AiServiceException('语音播放已取消');
+          throw const AiServiceException('語音播放已取消');
         }
-        if (actualProvider == TtsProvider.fishAudio ||
-            actualProvider == TtsProvider.fishAudioMcp) {
+        if (actualProvider == TtsProvider.fishAudio) {
           if (envelope != null || !Platform.isWindows) {
             validateSpeechSignal(envelope);
           } else {
             RuntimeLog.instance.info(
               'TTS',
-              '音频已通过系统媒体加载校验；当前编码不支持波形检查，未判断静音或呼吸。',
+              '音訊已通過系統媒體載入校驗；目前編碼不支援波形檢查，未判斷靜音或呼吸。',
             );
           }
         }
@@ -5596,9 +5087,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ? null
             : assessTtsAudioDuration(
                 TtsDurationContext(
-                  text:
-                      actualProvider == TtsProvider.fishAudio ||
-                          actualProvider == TtsProvider.fishAudioMcp
+                  text: actualProvider == TtsProvider.fishAudio
                       ? fishText
                       : plainText,
                   languageCode: replyLanguage == AppLanguage.japanese
@@ -5607,24 +5096,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       ? 'zh'
                       : 'en',
                   asmr: asmr,
-                  effectiveSpeed: switch (actualProvider) {
-                    TtsProvider.dashScope
-                        when QwenTtsConfig.isModernModel(
-                          widget.controller.dashScopeTtsModel,
-                        ) =>
-                      widget.controller.dashScopeTtsOptions.rate,
-                    TtsProvider.fishAudio ||
-                    TtsProvider.fishAudioMcp ||
-                    TtsProvider.generic => requestedSpeed,
-                    _ => 1,
-                  },
+                  effectiveSpeed: requestedSpeed,
                 ),
                 actualDuration,
               );
         if (durationAssessment != null) {
           RuntimeLog.instance.info(
             'TTS',
-            '语音时长评估：${jsonEncode(durationAssessment.summary)}',
+            '語音時長評估：${jsonEncode(durationAssessment.summary)}',
           );
         }
         if (durationAssessment?.isOverlong == true) {
@@ -5635,7 +5114,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         }
         RuntimeLog.instance.info(
           'TTS',
-          '音频文件已准备 provider=${actualProvider.label}, '
+          '音訊檔案已準備 provider=${actualProvider.label}, '
               'selectedProvider=${provider.label}, '
               'actualProvider=${actualProvider.label}, '
               'format=${detectAudioContainerExtension(bytes)}, bytes=${bytes.length}, '
@@ -5645,34 +5124,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         return _PreparedSpeech(path: path, envelope: envelope);
       } on TtsAudioQualityException catch (error) {
         await _deleteTemporarySpeech(path);
-        if (provider == TtsProvider.fishAudioMcp) {
-          throw FishMcpException(
-            stage: 'audio_validation',
-            code: error.code,
-            message: '${error.message}；未自动重新生成。',
-            generationSubmitted: true,
-          );
-        }
         if (attempt + 1 >= maxAttempts) rethrow;
-        RuntimeLog.instance.warning('TTS', '返回语音未通过音频检查，重试一次：${error.code}');
+        RuntimeLog.instance.warning('TTS', '返回語音未通過音訊檢查，重試一次：${error.code}');
       } on TtsAudioTooLongException catch (error) {
         await _deleteTemporarySpeech(path);
-        if (attempt + 1 >= maxAttempts) {
-          if (provider == TtsProvider.fishAudioMcp) {
-            throw FishMcpException(
-              stage: 'audio_validation',
-              code: 'audio_too_long',
-              message:
-                  '语音已由 ${actualProvider.label} 返回，但音频时长异常'
-                  '（${error.actual.inSeconds} 秒，文本上限约 ${error.maximum.inSeconds} 秒）；未自动重新生成。',
-              generationSubmitted: true,
-            );
-          }
-          rethrow;
-        }
+        if (attempt + 1 >= maxAttempts) rethrow;
         RuntimeLog.instance.warning(
           'TTS',
-          '音频时长超出文本预期，丢弃并重新请求：actualMs=${error.actual.inMilliseconds}, '
+          '音訊時長超出文本預期，丟棄並重新請求：actualMs=${error.actual.inMilliseconds}, '
               'maximumMs=${error.maximum.inMilliseconds}, attempt=${attempt + 1}/$maxAttempts',
         );
       } on Object {
@@ -6006,7 +5465,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool get _mayPlayVoice =>
       !_awaitingWake &&
       !_companionRuntime.stopRequested &&
-      !CallAudioPriority.instance.value &&
       (widget.pageActive || widget.controller.backgroundVoicePlayback);
 
   void _syncBackgroundVoicePolicy() {
@@ -6618,107 +6076,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  VirtualPhoneStatusInfo _virtualPhoneStatusInfo() {
-    final controller = widget.controller;
-    return VirtualPhoneStatusInfo(
-      llmLatency: controller.llmDialogueLatency,
-      signalBars: controller.llmDialogueSignalBars,
-      satietyEnabled: controller.storyClockEnabled,
-      satiety: controller.storyClock.satiety,
-    );
-  }
-
-  VirtualPhoneHomeInfo _virtualPhoneHomeInfo() {
-    final controller = widget.controller;
-    final language = controller.interfaceLanguage;
-    final now = DateTime.now();
-    final timeLabel = controller.storyClockEnabled
-        ? controller.storyClock.timeLabel
-        : '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-    final dayLabel = controller.storyClockEnabled
-        ? language.text(
-            '第${controller.storyClock.day}天',
-            'Day ${controller.storyClock.day}',
-            '${controller.storyClock.day}日目',
-          )
-        : language.text('第${now.day}天', 'Day ${now.day}', '${now.day}日目');
-    if (!controller.usesBuiltInCharacterWorld) {
-      return VirtualPhoneHomeInfo(
-        dayLabel: dayLabel,
-        timeLabel: timeLabel,
-        carrierLabel: controller.virtualPhoneCarrierName,
-        locationLabel: controller.selectedAreaName.trim().isEmpty
-            ? language.text('未设置地点', 'Location not set', '場所未設定')
-            : controller.selectedAreaName,
-        locationDetail: controller.selectedStageName.trim().isEmpty
-            ? null
-            : controller.selectedStageName,
-        temperatureLabel: '—',
-        weatherLabel: language.text('未设置天气', 'Weather not set', '天気未設定'),
-        weatherIcon: Icons.cloud_outlined,
-      );
-    }
-    final weather = VirtualPhoneWeather.estimate(
-      areaId: controller.selectedAreaId,
-      stageId: controller.selectedStageId,
-      sceneTime: controller.sceneTime.name,
-    );
-    return VirtualPhoneHomeInfo(
-      dayLabel: dayLabel,
-      timeLabel: timeLabel,
-      carrierLabel: controller.virtualPhoneCarrierName,
-      locationLabel: controller.selectedAreaName,
-      locationDetail: controller.selectedStageName,
-      temperatureLabel: '${weather.temperatureCelsius}°C',
-      weatherLabel: weather.label(language),
-      weatherIcon: weather.icon,
-    );
-  }
-
   Widget _buildVirtualPhoneSavesPage(BuildContext context) =>
       _virtualPhoneDetailPage(
         context,
         title: widget.controller.interfaceLanguage.text(
-          '本地存档',
+          '本地存檔',
           'Local saves',
           'ローカルセーブ',
         ),
         body: LocalSavePage(controller: widget.controller),
       );
-
-  Widget _buildVirtualPhoneWorldFeature(
-    BuildContext context,
-    VirtualPhoneApp app,
-  ) {
-    final language = widget.controller.interfaceLanguage;
-    final name = _activeCharacterProfile.names.forLocale(language.name);
-    final title = app.label(language);
-    return _virtualPhoneDetailPage(
-      context,
-      title: title,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(app.icon, size: 48),
-              const SizedBox(height: 16),
-              Text(
-                language.text(
-                  '尚未为$name配置$title。',
-                  '$title is not configured for $name yet.',
-                  '$nameの$titleはまだ設定されていません。',
-                ),
-                key: ValueKey('model-world-unconfigured-${app.name}'),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Future<void> _openFullscreenComposer() async {
     if (_awaitingWake) return;
@@ -7024,7 +6391,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
       );
     }
-    final home = _virtualPhoneHomeInfo();
     return buildImageGenerationPrompt(
       intent: intent,
       context: ImageGenerationPromptContext(
@@ -7040,7 +6406,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         storyTime: controller.storyClockEnabled
             ? '第${controller.storyClock.day}天 ${controller.storyClock.timeLabel}，${controller.sceneTime.label}'
             : controller.sceneTime.label,
-        weather: '${home.weatherLabel}，${home.temperatureLabel}',
+        weather: '',
         appearance: controller.activeModelId == null
             ? ''
             : '${_appearance.label}。${_appearance.promptDescription}',
@@ -7208,86 +6574,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   };
 
   String _imageGenerationErrorText(Object error) =>
-      error is ImageGenerationException ? error.message : '图片生成失败，请打开生图管理查看记录。';
-
-  Widget _buildVirtualPhoneCallPage(BuildContext context) {
-    final wallpaper = widget.controller.virtualPhoneWallpapers.selected;
-    return RealtimeCallPage(
-      controller: _calls,
-      language: widget.controller.interfaceLanguage,
-      wallpaper: wallpaper.filePath != null
-          ? Image(
-              image: virtualPhoneWallpaperFileImage(wallpaper.filePath!),
-              fit: BoxFit.cover,
-            )
-          : Image.asset(
-              wallpaper.assetPath ?? 'assets/images/virtual_phone/bg1.png',
-              fit: BoxFit.cover,
-            ),
-      onBack: () => Navigator.of(context).maybePop(),
-      onOpenMessages: (_) {
-        final navigator = Navigator.of(context);
-        if (navigator.canPop()) navigator.pop();
-      },
-      onOpenSettings: () => _openVoiceCallSettings(context),
-    );
-  }
-
-  Future<void> _startMainVoiceCall() async {
-    if (!_calls.contacts.any(
-          (c) =>
-              c.id == 'primary:${widget.controller.activeConversationScopeId}',
-        ) ||
-        _awaitingWake ||
-        _isReplying ||
-        widget.controller.continuousAsmr) {
-      return;
-    }
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() => _mainVoiceVisible = true);
-    try {
-      await _calls.startCall(
-        'primary:${widget.controller.activeConversationScopeId}',
-      );
-    } catch (_) {
-      if (mounted) {
-        final language = widget.controller.interfaceLanguage;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              language.text(
-                '无法开始语音通话，请检查语音设置后重试。',
-                'Unable to start voice chat. Check voice settings and retry.',
-                '音声会話を開始できません。音声設定を確認してください。',
-              ),
-            ),
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _openVoiceCallSettings(BuildContext context) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (callContext) => AnimatedBuilder(
-            animation: widget.controller,
-            builder: (_, _) => RealtimeCallSettingsPage(
-              liquidGlass: widget.controller.liquidGlassChatUi,
-              onOpenVoiceSettings: () => Navigator.of(callContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => SettingsScreen(
-                    controller: widget.controller,
-                    initialSection: SettingsSection.audio,
-                    onMenuPressed: () => Navigator.of(callContext).maybePop(),
-                  ),
-                ),
-              ),
-              ttsProvider: widget.controller.ttsProvider,
-            ),
-          ),
-        ),
-      );
+      error is ImageGenerationException ? error.message : '圖片生成失敗，請開啟生圖管理查看記錄。';
 
   Widget _buildVirtualPhoneImagePage(BuildContext context) =>
       ImageGenerationManagerPage(
@@ -7617,16 +6904,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
     final panelFraction =
         _lockedPanelFraction ?? _manualPanelFraction ?? automaticFraction;
-    final showVoicePanel =
-        _mainVoiceVisible ||
-        _calls.active ||
-        _calls.snapshot.phase == CallUiPhase.incoming;
     final panelBounds = conversationPanelBounds(
       viewport: viewport,
       keyboardInset: keyboardInset,
-      fraction: showVoicePanel
-          ? max(panelFraction, 350 / max(1.0, viewport.height))
-          : widget.controller.splitNarrationComposer
+      fraction: widget.controller.splitNarrationComposer
           ? max(panelFraction, 290 / max(1.0, viewport.height))
           : panelFraction,
       fullscreen: _conversationFullscreen,
@@ -7658,120 +6939,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               showSceneTime: _usesProtectedSpine,
               onSceneChanged: widget.controller.setSceneTime,
               onMenuPressed: widget.onMenuPressed,
-              phoneButton: VirtualPhoneLauncher(
-                language: widget.controller.interfaceLanguage,
-                languageBuilder: () => widget.controller.interfaceLanguage,
+              phoneButton: GlassIconButton(
                 liquidGlass: liquidGlass,
-                wallpapers: widget.controller.virtualPhoneWallpapers,
-                liquidGlassBuilder: () => widget.controller.liquidGlassChatUi,
-                homeInfo: _virtualPhoneHomeInfo(),
-                updates: widget.controller,
-                homeInfoBuilder: _virtualPhoneHomeInfo,
-                statusInfo: _virtualPhoneStatusInfo(),
-                statusInfoBuilder: _virtualPhoneStatusInfo,
-                imageGenerationUpdates: _imageGenerationStore,
-                imageGenerationActiveBuilder: () =>
-                    _imageGenerationStore.activeCount > 0,
-                imageGenerationUnreadBuilder: () =>
-                    _imageGenerationStore.hasUnseenCompleted,
-                pageManagedBackApps: const {
-                  VirtualPhoneApp.pcAgent,
-                  VirtualPhoneApp.phone,
-                  VirtualPhoneApp.imageGeneration,
-                },
-                fullBleedApps: <VirtualPhoneApp>{
-                  VirtualPhoneApp.phone,
-                  VirtualPhoneApp.shop,
-                  VirtualPhoneApp.pcAgent,
-                  VirtualPhoneApp.messages,
-                  VirtualPhoneApp.worldMap,
-                  VirtualPhoneApp.alchemy,
-                  VirtualPhoneApp.missions,
-                  VirtualPhoneApp.alarms,
-                  VirtualPhoneApp.settings,
-                  VirtualPhoneApp.runtimeLogs,
-                  VirtualPhoneApp.wallpaper,
-                  VirtualPhoneApp.imageGeneration,
-                },
-                pages: <VirtualPhoneApp, VirtualPhonePageBuilder>{
-                  if (AppPlatformCapabilities.supportsRealtimeCalls)
-                    VirtualPhoneApp.phone: _buildVirtualPhoneCallPage,
-                  VirtualPhoneApp.status: _buildVirtualPhoneStatusPage,
-                  VirtualPhoneApp.messages: (_) =>
-                      NpcMessagesPage(controller: widget.controller),
-                  VirtualPhoneApp.outfit: _buildVirtualPhoneAppearancePage,
-                  VirtualPhoneApp.motion: _buildVirtualPhoneMotionPage,
-                  VirtualPhoneApp.imageGeneration: _buildVirtualPhoneImagePage,
-                  VirtualPhoneApp.wallpaper: (_) => VirtualPhoneWallpaperPage(
-                    store: widget.controller.virtualPhoneWallpapers,
-                    language: widget.controller.interfaceLanguage,
-                  ),
-                  VirtualPhoneApp.shop: (context) =>
-                      widget.controller.usesBuiltInCharacterWorld
-                      ? ShopScreen(
-                          controller: widget.controller,
-                          embedded: true,
-                        )
-                      : _buildVirtualPhoneWorldFeature(
-                          context,
-                          VirtualPhoneApp.shop,
-                        ),
-                  if (widget.relayService != null)
-                    VirtualPhoneApp.pcAgent: (_) => RelayChatScreen(
-                      service: widget.relayService!,
-                      embedded: true,
-                    ),
-                  VirtualPhoneApp.worldMap: (phoneContext) =>
-                      widget.controller.usesBuiltInCharacterWorld
-                      ? WorldMapScreen(
-                          controller: widget.controller,
-                          onMenuPressed: () {},
-                          onClose: () =>
-                              VirtualPhoneScope.of(phoneContext).goHome(),
-                        )
-                      : _buildVirtualPhoneWorldFeature(
-                          phoneContext,
-                          VirtualPhoneApp.worldMap,
-                        ),
-                  VirtualPhoneApp.alchemy: (context) => AlchemyScreen(
-                    controller: widget.controller,
-                    embedded: true,
-                  ),
-                  VirtualPhoneApp.missions: (context) =>
-                      widget.controller.usesBuiltInCharacterWorld
-                      ? MissionScreen(
-                          controller: widget.controller,
-                          embedded: true,
-                        )
-                      : _buildVirtualPhoneWorldFeature(
-                          context,
-                          VirtualPhoneApp.missions,
-                        ),
-                  if (AppPlatformCapabilities.supportsVoiceAlarms)
-                    VirtualPhoneApp.alarms: (_) => AlarmScreen(
-                      controller: widget.controller,
-                      onMenuPressed: () {},
-                      embedded: true,
-                    ),
-                  VirtualPhoneApp.settings: (_) => SettingsScreen(
-                    controller: widget.controller,
-                    relayService: widget.relayService,
-                    updateRuntime: widget.updateRuntime,
-                    backHandledByShell: false,
-                    onMenuPressed: () {},
-                    embedded: true,
-                  ),
-                  VirtualPhoneApp.runtimeLogs: (_) => RuntimeLogScreen(
-                    language: widget.controller.interfaceLanguage,
-                    liquidGlass: liquidGlass,
-                    onMenuPressed: () {},
-                    embedded: true,
-                  ),
-                  VirtualPhoneApp.saves: _buildVirtualPhoneSavesPage,
-                },
-                onShopPressed: widget.onShopPressed,
-                onSavesPressed: () =>
-                    showLocalSaveDialog(context, widget.controller),
+                size: 48,
+                icon: Icons.settings_outlined,
+                tooltip: widget.controller.interfaceLanguage.text(
+                  '設定',
+                  'Settings',
+                  '設定',
+                ),
+                onPressed: widget.onSettingsPressed,
               ),
             ),
           ),
@@ -7806,25 +6983,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   !widget.controller.splitNarrationComposer,
                 );
               },
-              showMicrophone:
-                  widget.controller.showMicrophoneButton &&
-                  _calls.contacts.any(
-                    (c) =>
-                        c.id ==
-                        'primary:${widget.controller.activeConversationScopeId}',
-                  ),
-              onStartVoiceCall:
-                  !widget.controller.continuousAsmr && !_isReplying
-                  ? _startMainVoiceCall
-                  : null,
-              voiceControls: showVoicePanel
-                  ? MainChatVoicePanel(
-                      controller: _calls,
-                      language: widget.controller.interfaceLanguage,
-                      onClose: () => setState(() => _mainVoiceVisible = false),
-                      onOpenSettings: () => _openVoiceCallSettings(context),
-                    )
-                  : null,
+              showMicrophone: false,
+              onStartVoiceCall: null,
+              voiceControls: null,
               unlockInputWhileReplying:
                   widget.controller.unlockInputWhileReplying,
               attachments: _pendingAttachments,
@@ -7841,16 +7002,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               onToggleExpanded: _openFullscreenComposer,
               canUndo:
                   !_awaitingWake &&
-                  !_calls.active &&
                   widget.controller.messages.any((message) => message.isUser),
               canReplay:
                   !_awaitingWake &&
-                  !_calls.active &&
                   _lastSpeech.isNotEmpty &&
                   !_isReplying,
               canContinue:
                   !_awaitingWake &&
-                  !_calls.active &&
                   widget.controller.messages.any(
                     (message) => !message.isUser,
                   ) &&
@@ -8363,9 +7521,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            widget.controller.ttsProvider == TtsProvider.mimo
-                ? '请先完成 MiMo TTS 的参考音频或音色设置'
-                : '请先在 ${widget.controller.ttsProvider.label} 设置中填写$idName',
+            '請先在 ${widget.controller.ttsProvider.label} 設定中填寫$idName',
           ),
         ),
       );
@@ -8504,7 +7660,6 @@ class _SceneSpineLayerState extends State<_SceneSpineLayer> {
   void initState() {
     super.initState();
     _controller = SpineWidgetController(
-      targetFramesPerSecond: widget.frameRate.effectiveFramesPerSecond,
       onInitialized: (_) {
         if (!mounted) return;
         widget.onReady?.call();
@@ -8519,8 +7674,6 @@ class _SceneSpineLayerState extends State<_SceneSpineLayer> {
     final bundle = await LocalSceneStore.instance.bundleForScene(
       widget.sceneId,
     );
-    // Missing scenery uses the static backdrop. Finish any pending transition
-    // so the previously visited area's scene cannot remain on screen.
     if (bundle == null && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onReady?.call();
@@ -8546,10 +7699,7 @@ class _SceneSpineLayerState extends State<_SceneSpineLayer> {
     _syncFrameRate();
   }
 
-  void _syncFrameRate() {
-    _controller.targetFramesPerSecond =
-        widget.frameRate.effectiveFramesPerSecond;
-  }
+  void _syncFrameRate() {}
 
   @override
   void dispose() {
@@ -9396,7 +8546,6 @@ class _TextureAppearancePreviewState extends State<_TextureAppearancePreview> {
       characterId: widget.appearance.characterId,
     );
     _controller = SpineWidgetController(
-      targetFramesPerSecond: 30,
       onInitialized: (controller) {
         final idle = widget.appearance.idleAnimations.firstOrNull;
         if (idle != null &&
@@ -10684,20 +9833,8 @@ class _CharacterRun extends StatelessWidget {
             !id.startsWith('sophie_')
         ? catalog?.profile(id)
         : null;
-    final contact =
-        allowPresetNpcIdentity &&
-            primaryCharacterId == CharacterRuntimeIds.sophie &&
-            id.startsWith('sophie_')
-        ? npcChatContactsFor(
-            CharacterRuntimeIds.sophie,
-            catalog ?? CharacterCatalog.empty(),
-          ).where((contact) => contact.id == id).firstOrNull
-        : null;
-    final name =
-        contact?.names.forLanguage(language) ??
-        profile?.names.forLanguage(language) ??
-        id;
-    final avatarAsset = contact?.avatarAsset ?? profile?.avatarAsset;
+    final name = profile?.names.forLanguage(language) ?? id;
+    final avatarAsset = profile?.avatarAsset;
     final fallbackColor = glass
         ? Colors.white.withValues(alpha: 0.16)
         : Theme.of(context).colorScheme.surfaceContainerHighest;

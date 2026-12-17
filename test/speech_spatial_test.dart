@@ -2,8 +2,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_spatial.dart';
-import 'package:ryza_chat_mvp/src/tts_spatial_settings.dart';
+import 'package:renew_atelier/src/speech_spatial.dart';
+import 'package:renew_atelier/src/tts_spatial_settings.dart';
 
 const _rate = 16000;
 

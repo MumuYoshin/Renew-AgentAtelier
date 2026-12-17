@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
-import 'package:ryza_chat_mvp/src/character_lipsync.dart';
-import 'package:ryza_chat_mvp/src/character_resource_behavior.dart';
+import 'package:renew_atelier/src/audio_envelope.dart';
+import 'package:renew_atelier/src/character_lipsync.dart';
+import 'package:renew_atelier/src/character_resource_behavior.dart';
 
 void main() {
   test('resource closure holds a real amplitude dip then opens again', () {

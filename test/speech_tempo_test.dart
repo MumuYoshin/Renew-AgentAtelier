@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/speech_tempo.dart';
+import 'package:renew_atelier/src/speech_tempo.dart';
 
 Uint8List _wav() {
   const rate = 16000;

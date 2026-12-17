@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:ryza_chat_mvp/src/companion_notification_permission.dart';
+import 'package:renew_atelier/src/companion_notification_permission.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

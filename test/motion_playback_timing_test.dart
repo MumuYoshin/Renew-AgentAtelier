@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spine_flutter/spine_flutter.dart';
-import 'package:ryza_chat_mvp/src/character_track_transition.dart';
-import 'package:ryza_chat_mvp/src/motion_playback_timing.dart';
+import 'package:renew_atelier/src/character_track_transition.dart';
+import 'package:renew_atelier/src/motion_playback_timing.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

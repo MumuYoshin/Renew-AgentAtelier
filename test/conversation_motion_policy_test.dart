@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/conversation_motion_policy.dart';
+import 'package:renew_atelier/src/conversation_motion_policy.dart';
 
 bool _leg({
   bool speaking = true,

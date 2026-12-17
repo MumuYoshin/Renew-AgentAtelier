@@ -7,23 +7,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/ai_services.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/audio_envelope.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/character_camera.dart';
-import 'package:ryza_chat_mvp/src/character_expression.dart';
-import 'package:ryza_chat_mvp/src/character_gaze.dart';
-import 'package:ryza_chat_mvp/src/character_performance.dart';
-import 'package:ryza_chat_mvp/src/chat_screen.dart';
-import 'package:ryza_chat_mvp/src/chat_segments.dart';
-import 'package:ryza_chat_mvp/src/glass_ui.dart';
-import 'package:ryza_chat_mvp/src/settings_screen.dart';
-import 'package:ryza_chat_mvp/src/runtime_log.dart';
-import 'package:ryza_chat_mvp/src/tap_reaction.dart';
-import 'package:ryza_chat_mvp/src/world_map_screen.dart';
-import 'package:ryza_chat_mvp/src/world_map_localization.dart';
+import 'package:renew_atelier/src/ai_services.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/audio_envelope.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/character_camera.dart';
+import 'package:renew_atelier/src/character_expression.dart';
+import 'package:renew_atelier/src/character_gaze.dart';
+import 'package:renew_atelier/src/character_performance.dart';
+import 'package:renew_atelier/src/chat_screen.dart';
+import 'package:renew_atelier/src/chat_segments.dart';
+import 'package:renew_atelier/src/glass_ui.dart';
+import 'package:renew_atelier/src/settings_screen.dart';
+import 'package:renew_atelier/src/runtime_log.dart';
+import 'package:renew_atelier/src/tap_reaction.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -123,142 +121,6 @@ void main() {
     expect(find.byIcon(Icons.copy_outlined), findsOneWidget);
     expect(find.byIcon(Icons.delete_outline), findsOneWidget);
     await tester.runAsync(() => RuntimeLog.instance.clear());
-  });
-
-  test('mission becomes claimable after its activity is recorded', () async {
-    SharedPreferences.setMockInitialValues({});
-    final controller = await AppController.load();
-    final mission = AppController.missions.first;
-
-    expect(controller.isMissionComplete(mission), isFalse);
-    controller.recordCharacterTouch();
-    expect(controller.isMissionComplete(mission), isTrue);
-    expect(controller.claimMission(mission), isTrue);
-    expect(controller.stars, mission.reward);
-    expect(controller.claimMission(mission), isFalse);
-  });
-
-  test('world hierarchy model parses fields and stages', () {
-    final area = WorldArea.fromJson({
-      'id': 'area_01',
-      'name': '测试区域',
-      'fields': [
-        {
-          'id': 'field_01',
-          'name': '测试地点组',
-          'stages': [
-            {'id': 'stage_01', 'name': '测试地点'},
-          ],
-        },
-      ],
-    });
-
-    expect(area.fields.single.stages.single.id, 'stage_01');
-  });
-
-  test('world place names follow the interface language', () {
-    expect(
-      localizedWorldPlaceName(
-        id: 'area_01',
-        fallback: 'クーケン島周辺地域',
-        language: AppLanguage.chinese,
-      ),
-      '库肯岛周边地区',
-    );
-    expect(
-      localizedWorldPlaceName(
-        id: 'field_01_002',
-        fallback: '小妖精の森',
-        language: AppLanguage.chinese,
-      ),
-      '小妖精森林',
-    );
-    expect(
-      localizedWorldPlaceName(
-        id: 'stage_01_002_01',
-        fallback: '隠れ家前',
-        language: AppLanguage.chinese,
-      ),
-      '藏身处前',
-    );
-    expect(
-      localizedWorldPlaceName(
-        id: 'stage_01_002_01',
-        fallback: '隠れ家前',
-        language: AppLanguage.english,
-      ),
-      'In front of the Hideout',
-    );
-    expect(
-      localizedWorldPlaceName(
-        id: 'stage_01_002_01',
-        fallback: '隠れ家前',
-        language: AppLanguage.japanese,
-      ),
-      '隠れ家前',
-    );
-    expect(
-      localizedWorldPlaceName(
-        id: 'stage_future',
-        fallback: 'Future Place',
-        language: AppLanguage.english,
-      ),
-      'Future Place',
-    );
-  });
-
-  test('world map uses the original calibrated field coordinates', () {
-    final layout = fieldMapLayout(
-      areaId: 'area_01',
-      fieldId: 'field_01_002',
-      index: 1,
-      total: 14,
-    );
-
-    expect(layout.pin.dx, closeTo(0.854, 0.001));
-    expect(layout.pin.dy, closeTo(0.647, 0.001));
-    expect(layout.focusScale, greaterThan(2));
-  });
-
-  test(
-    'focused map projects original stage offsets onto its cropped image',
-    () {
-      const fieldPosition = Offset(0.854, 0.647);
-      final mapPosition = stageMapPosition(
-        stageId: 'stage_01_002_01',
-        fieldPosition: fieldPosition,
-        index: 0,
-        total: 4,
-      );
-      final projected = projectMapPosition(
-        mapPosition: mapPosition,
-        focusPosition: fieldPosition,
-        viewport: const Size(400, 300),
-        zoom: 2.55,
-      );
-
-      expect(mapPosition.dx, closeTo(0.834, 0.0001));
-      expect(mapPosition.dy, closeTo(0.7134, 0.0001));
-      expect(projected.dx, closeTo(172.8, 0.01));
-      expect(projected.dy, closeTo(200.7968, 0.01));
-    },
-  );
-
-  test('stage nodes remain inside the focused map region', () {
-    for (final count in [1, 4, 6, 8]) {
-      final positions = stageNodePositions(count);
-      expect(positions, hasLength(count));
-      expect(
-        positions.every(
-          (point) =>
-              point.dx >= 0.12 &&
-              point.dx <= 0.88 &&
-              point.dy >= 0.12 &&
-              point.dy <= 0.88,
-        ),
-        isTrue,
-      );
-    }
   });
 
   test('OpenAI compatible client parses streamed chat deltas', () async {
@@ -1208,43 +1070,6 @@ void main() {
     );
   });
 
-  test('DashScope Qwen-TTS request follows official multimodal API', () async {
-    final client = MockClient((request) async {
-      if (request.method == 'GET') {
-        expect(request.url.toString(), 'https://audio.example/test.wav');
-        return http.Response.bytes([4, 5, 6], 200);
-      }
-      expect(request.url.toString(), DashScopeTtsClient.endpoint);
-      expect(request.headers['authorization'], 'Bearer dashscope-test-key');
-      final body = jsonDecode(request.body) as Map<String, dynamic>;
-      expect(body['model'], 'qwen3-tts-instruct-flash');
-      final input = body['input'] as Map<String, dynamic>;
-      expect(input['text'], '今天去采集素材吧！');
-      expect(input['voice'], 'Cherry');
-      expect(input['language_type'], 'Chinese');
-      expect(input['instructions'], contains('活泼'));
-      expect(input['optimize_instructions'], isTrue);
-      return http.Response(
-        jsonEncode({
-          'output': {
-            'audio': {'url': 'https://audio.example/test.wav'},
-          },
-        }),
-        200,
-      );
-    });
-
-    final bytes = await DashScopeTtsClient(client: client).synthesizeBytes(
-      apiKey: 'dashscope-test-key',
-      text: '今天去采集素材吧！',
-      model: 'qwen3-tts-instruct-flash',
-      voice: 'Cherry',
-      instructions: '活泼、明亮、语速稍快',
-    );
-
-    expect(bytes, [4, 5, 6]);
-  });
-
   test('generic TTS uses the OpenAI audio speech contract', () async {
     final client = MockClient((request) async {
       expect(request.url.toString(), 'https://tts.example/v1/audio/speech');
@@ -1569,19 +1394,14 @@ void main() {
 
       controller.configureTts(
         enabled: true,
-        provider: TtsProvider.dashScope,
+        provider: TtsProvider.generic,
         fishModel: controller.fishAudioModel,
         fishReferenceId: controller.fishAudioReferenceId,
         fishAsmrReferenceId: controller.fishAudioAsmrReferenceId,
         format: controller.fishAudioFormat,
         latency: controller.fishAudioLatency,
         speed: controller.fishAudioSpeed,
-        dashBaseUrl: controller.dashScopeTtsBaseUrl,
-        dashScopeModel: controller.dashScopeTtsModel,
-        dashScopeVoice: 'normal-dash-voice',
-        dashScopeAsmrVoice: 'asmr-dash-voice',
-        dashScopeLanguage: controller.dashScopeTtsLanguage,
-        dashInstructions: controller.dashScopeTtsInstructions,
+        dashBaseUrl: '',
         genericBaseUrl: controller.genericTtsBaseUrl,
         genericModel: controller.genericTtsModel,
         genericVoice: 'normal-generic-voice',
@@ -1590,14 +1410,14 @@ void main() {
         previewText: controller.ttsPreviewText,
       );
       expect(controller.asmrModeEnabled, isTrue);
-      expect(controller.activeDashScopeTtsVoice, 'asmr-dash-voice');
+      expect(controller.activeGenericTtsVoice, 'asmr-generic-voice');
 
       await Future<void>.delayed(Duration.zero);
       final restored = await AppController.load();
-      expect(restored.ttsProvider, TtsProvider.dashScope);
+      expect(restored.ttsProvider, TtsProvider.generic);
       expect(restored.asmrModeEnabled, isTrue);
-      expect(restored.dashScopeTtsAsmrVoice, 'asmr-dash-voice');
-      expect(restored.activeDashScopeTtsVoice, 'asmr-dash-voice');
+      expect(restored.genericTtsAsmrVoice, 'asmr-generic-voice');
+      expect(restored.activeGenericTtsVoice, 'asmr-generic-voice');
       expect(
         restored.exportData()['preferences'],
         containsPair('fishAudioAsmrReferenceId', 'asmr-fish-voice'),
@@ -2058,23 +1878,6 @@ void main() {
     final legacyBackup = Map<String, dynamic>.from(newBackup)
       ..['format'] = 'ryza-chat-local-backup';
     await expectLater(controller.importData(legacyBackup), completes);
-  });
-
-  test('Qwen voice cloning validates names before sending', () async {
-    final client = MockClient((request) async {
-      fail('Invalid input must not reach the network');
-    });
-
-    expect(
-      () => DashScopeTtsClient(client: client).createQwenVoice(
-        apiKey: 'test-key',
-        audioBytes: Uint8List.fromList([1, 2, 3]),
-        mimeType: 'audio/wav',
-        preferredName: '不合法音色名',
-        targetModel: 'qwen3-tts-flash',
-      ),
-      throwsA(isA<AiServiceException>()),
-    );
   });
 
   test('advanced OpenAI and agent preferences are persisted', () async {

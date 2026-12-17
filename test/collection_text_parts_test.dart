@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/collection_text_parts.dart';
+import 'package:renew_atelier/src/collection_text_parts.dart';
 
 void main() {
   test('audio replaces original speech in place, keeping narration and translation', () {

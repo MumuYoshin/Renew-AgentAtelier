@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/foreground_dialog_coordinator.dart';
+import 'package:renew_atelier/src/foreground_dialog_coordinator.dart';
 
 void main() {
   test('relay question preempts optional update prompt', () {

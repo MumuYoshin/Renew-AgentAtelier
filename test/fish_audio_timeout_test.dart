@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:ryza_chat_mvp/src/ai_services.dart';
+import 'package:renew_atelier/src/ai_services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _StalledClient extends http.BaseClient {

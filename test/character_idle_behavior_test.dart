@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_idle_behavior.dart';
-import 'package:ryza_chat_mvp/src/character_speech_driver.dart';
+import 'package:renew_atelier/src/character_idle_behavior.dart';
+import 'package:renew_atelier/src/character_speech_driver.dart';
 
 void main() {
   test('speech permits only explicitly weighted torso tracks', () {

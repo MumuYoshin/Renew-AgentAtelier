@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/platform_slider.dart';
+import 'package:renew_atelier/src/platform_slider.dart';
 
 void main() {
   testWidgets('Windows slider avoids OverlayPortal and keeps interaction', (

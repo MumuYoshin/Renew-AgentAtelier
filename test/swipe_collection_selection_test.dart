@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/swipe_collection_selection.dart';
-import 'package:ryza_chat_mvp/src/conversation_collection_store.dart';
+import 'package:renew_atelier/src/swipe_collection_selection.dart';
+import 'package:renew_atelier/src/conversation_collection_store.dart';
 
 void main() {
   testWidgets('right swipe selects and left swipe deselects without checkbox', (

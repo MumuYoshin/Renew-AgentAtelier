@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/stage_environment_catalog.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/stage_environment_catalog.dart';
 
 void main() {
   test('shared stage backgrounds resolve to the original scene group', () {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/update/update_models.dart';
+import 'package:renew_atelier/src/update/update_models.dart';
 
 UpdateManifest _manifest({
   int releaseSeq = 47,

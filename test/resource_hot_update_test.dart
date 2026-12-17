@@ -6,14 +6,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:ryza_chat_mvp/src/update/resource_downloader.dart';
-import 'package:ryza_chat_mvp/src/update/resource_integrity.dart';
-import 'package:ryza_chat_mvp/src/update/resource_models.dart';
-import 'package:ryza_chat_mvp/src/update/resource_resolver.dart';
-import 'package:ryza_chat_mvp/src/update/resource_store.dart';
-import 'package:ryza_chat_mvp/src/update/resource_update_manager.dart';
-import 'package:ryza_chat_mvp/src/update/update_manifest.dart';
-import 'package:ryza_chat_mvp/src/update/update_models.dart';
+import 'package:renew_atelier/src/update/resource_downloader.dart';
+import 'package:renew_atelier/src/update/resource_integrity.dart';
+import 'package:renew_atelier/src/update/resource_models.dart';
+import 'package:renew_atelier/src/update/resource_resolver.dart';
+import 'package:renew_atelier/src/update/resource_store.dart';
+import 'package:renew_atelier/src/update/resource_update_manager.dart';
+import 'package:renew_atelier/src/update/update_manifest.dart';
+import 'package:renew_atelier/src/update/update_models.dart';
 
 final class _TransportPayload {
   const _TransportPayload(this.bytes);

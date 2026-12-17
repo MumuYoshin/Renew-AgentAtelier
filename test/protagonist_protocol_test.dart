@@ -1,14 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/auxiliary_llm_tasks.dart';
-import 'package:ryza_chat_mvp/src/chat_segments.dart';
-import 'package:ryza_chat_mvp/src/character_performance.dart';
-import 'package:ryza_chat_mvp/src/continuous_asmr_script.dart';
-import 'package:ryza_chat_mvp/src/dialogue_language_guard.dart';
-import 'package:ryza_chat_mvp/src/memory_ledger.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/auxiliary_llm_tasks.dart';
+import 'package:renew_atelier/src/chat_segments.dart';
+import 'package:renew_atelier/src/character_performance.dart';
+import 'package:renew_atelier/src/continuous_asmr_script.dart';
+import 'package:renew_atelier/src/dialogue_language_guard.dart';
+import 'package:renew_atelier/src/memory_ledger.dart';
 
 void main() {
   test(

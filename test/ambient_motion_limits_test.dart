@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_speech_driver.dart';
+import 'package:renew_atelier/src/character_speech_driver.dart';
 
 void main() {
   test('authored asymmetric ambient limits constrain each motion axis', () {

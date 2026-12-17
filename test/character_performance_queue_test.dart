@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_performance_queue.dart';
-import 'package:ryza_chat_mvp/src/character_performance.dart';
-import 'package:ryza_chat_mvp/src/character_expression.dart';
+import 'package:renew_atelier/src/character_performance_queue.dart';
+import 'package:renew_atelier/src/character_performance.dart';
+import 'package:renew_atelier/src/character_expression.dart';
 
 void main() {
   test('paired intentions retain order, deduplicate and expire', () {

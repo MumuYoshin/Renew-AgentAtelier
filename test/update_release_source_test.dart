@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:ryza_chat_mvp/src/update/release_source.dart';
-import 'package:ryza_chat_mvp/src/update/update_models.dart';
+import 'package:renew_atelier/src/update/release_source.dart';
+import 'package:renew_atelier/src/update/update_models.dart';
 
 Map<String, dynamic> _envelope({
   String releaseId = 'release-47',

@@ -9,10 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:spine_flutter/spine_flutter.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/local_skin_store.dart';
-import 'package:ryza_chat_mvp/src/protected_character_assets.dart';
-import 'package:ryza_chat_mvp/src/protected_asset_format.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/local_skin_store.dart';
+import 'package:renew_atelier/src/protected_character_assets.dart';
+import 'package:renew_atelier/src/protected_asset_format.dart';
 
 class _FailingSkinIndexStore extends InMemorySharedPreferencesStore {
   _FailingSkinIndexStore() : super.empty();

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/character_speech_driver.dart';
+import 'package:renew_atelier/src/character_speech_driver.dart';
 
 Map<String, dynamic> _driver({
   String id = 'happy_n_test',

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/frame_rate_controller.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/frame_rate_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

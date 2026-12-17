@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/motion_candidate_search.dart';
+import 'package:renew_atelier/src/motion_candidate_search.dart';
 
 /// Small semantic catalogue used by the retrieval contract tests.  The real
 /// catalogue has the same semantic fields in its generated descriptions, but

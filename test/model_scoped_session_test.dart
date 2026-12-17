@@ -4,12 +4,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ryza_chat_mvp/src/app_controller.dart';
-import 'package:ryza_chat_mvp/src/app_localization.dart';
-import 'package:ryza_chat_mvp/src/character_appearance.dart';
-import 'package:ryza_chat_mvp/src/mimo_tts_config.dart';
-import 'package:ryza_chat_mvp/src/model_package_store.dart';
-import 'package:ryza_chat_mvp/src/settings_slots.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/app_localization.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
+import 'package:renew_atelier/src/settings_slots.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -81,7 +80,6 @@ void main() {
     expect(c.messages.single.text, contains('先导入模型'));
     expect(c.buildCharacterPrompt(), isNot(contains('莱莎')));
     expect(c.buildCharacterPrompt(), isNot(contains('苏菲')));
-    expect(c.npcChatContacts, isEmpty);
   });
 
   test(
@@ -113,15 +111,9 @@ void main() {
       );
       c.configureFishAudio(
         enabled: true,
-        model: 'drama-3',
+        model: 's1',
         baseUrl: 'https://shared-tts.invalid/v1/tts',
         referenceId: 'moon-voice',
-      );
-      c.configureFishMcp(
-        model: 'drama-3',
-        voice: 'moon-mcp',
-        asmrVoice: 'moon-asmr',
-        autoFallback: false,
       );
       c.addUserMessage('只有月见知道的暗号');
       c.addAssistantMessage('主角：覚えたよ。');
@@ -146,17 +138,13 @@ void main() {
       expect(c.settingsSlots(SettingsSlotKind.world).entries[2], isNull);
       expect(c.fishAudioReferenceId, isEmpty);
       expect(c.fishAudioAsmrReferenceId, isEmpty);
-      expect(c.fishMcpVoice, isEmpty);
-      expect(c.fishMcpAsmrVoice, isEmpty);
       expect(c.narratorLanguage, AppLanguage.chinese);
       expect(c.translationLanguage, TranslationLanguage.none);
       expect(c.interfaceLanguage, AppLanguage.english);
       expect(c.openAiModel, 'shared-llm');
       expect(c.fishAudioBaseUrl, 'https://shared-tts.invalid/v1/tts');
-      expect(c.fishAudioModel, 'drama-3');
-      expect(c.ttsProvider, TtsProvider.fishAudioMcp);
-      expect(c.npcChatContacts, isEmpty);
-      expect(c.worldTravelCatalog.destinations, isEmpty);
+      expect(c.fishAudioModel, 's1');
+      expect(c.ttsProvider, TtsProvider.fishAudio);
       expect(c.buildCharacterPrompt(), contains('主角：'));
       expect(c.buildCharacterPrompt(), isNot(contains('莱莎')));
       expect(c.buildCharacterPrompt(), isNot(contains('苏菲')));
@@ -176,7 +164,7 @@ void main() {
       expect(c.characterPersona, '只属于月见的人物设定');
       expect(c.userAddress, '旅人');
       expect(c.narratorLanguage, AppLanguage.japanese);
-      expect(c.fishMcpVoice, 'moon-mcp');
+      expect(c.fishAudioReferenceId, 'moon-voice');
       expect(c.localSaveSlots[0]!.name, '月见存档');
       expect(c.messages.last.translatedText, '译文：我记住了。');
       expect(
@@ -201,36 +189,6 @@ void main() {
       await restored.setCharacterAppearance(b.id);
       expect(restored.messages.last.text, '只有星见知道的内容');
       expect(restored.localSaveSlots[0]!.name, '星见存档');
-    },
-  );
-
-  test(
-    'portable session excludes services and local reference paths',
-    () async {
-      final c = await AppController.load(modelPackages: packages);
-      addTearDown(c.dispose);
-      await c.setCharacterAppearance(a.id);
-      c.configureMimoTts(
-        config: const MimoTtsConfig(
-          baseUrl: 'https://private-service.invalid/v1',
-          referencePath: 'C:/private/moon.wav',
-          referenceName: 'moon.wav',
-          instructions: '月见的声音',
-        ),
-        enabled: true,
-        emotionIntensity: TtsEmotionIntensity.natural,
-        cueDensity: TtsCueDensity.normal,
-        previewText: '你好',
-      );
-      await c.flushModelSession();
-      final encoded = jsonEncode(await packages.readSession(a.id));
-      expect(encoded, contains('月见的声音'));
-      expect(encoded, isNot(contains('private-service')));
-      expect(encoded, isNot(contains('C:/private')));
-      await c.setCharacterAppearance(b.id);
-      expect(c.mimoTts.referencePath, isEmpty);
-      await c.setCharacterAppearance(a.id);
-      expect(c.mimoTts.referencePath, 'C:/private/moon.wav');
     },
   );
 

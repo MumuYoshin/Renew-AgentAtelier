@@ -769,6 +769,10 @@ class AppController extends ChangeNotifier {
   bool ambientEnabled = false;
   double ambientVolume = 0.45;
   bool liquidGlassChatUi = false;
+  bool leftHandedThumbMode = false;
+  bool onboardingCompleted = false;
+  String quickPersonaPresetId = 'gentle_listener';
+  String quickPersonaNote = '';
   bool pauseCharacterAnimationOnFullscreenPages = true;
   bool gazeTrackingEnabled = true;
   bool showMicrophoneButton = false;
@@ -1062,6 +1066,13 @@ class AppController extends ChangeNotifier {
     ambientEnabled = _preferences.getBool('ambient_enabled') ?? false;
     ambientVolume = _preferences.getDouble('ambient_volume') ?? 0.45;
     liquidGlassChatUi = _preferences.getBool('liquid_glass_chat_ui') ?? false;
+    leftHandedThumbMode =
+        _preferences.getBool('left_handed_thumb_mode') ?? false;
+    onboardingCompleted =
+        _preferences.getBool('onboarding_completed_v2') ?? false;
+    quickPersonaPresetId =
+        _preferences.getString('quick_persona_preset_id') ?? 'gentle_listener';
+    quickPersonaNote = _preferences.getString('quick_persona_note') ?? '';
     pauseCharacterAnimationOnFullscreenPages =
         _preferences.getBool('pause_character_animation_on_fullscreen_pages') ??
         true;
@@ -4503,6 +4514,36 @@ $japanesePunctuationRule
     _changed();
   }
 
+  void setLeftHandedThumbMode(bool value) {
+    if (leftHandedThumbMode == value) return;
+    leftHandedThumbMode = value;
+    _changed();
+  }
+
+  void completeOnboarding({String? personaPresetId, String? personaNote}) {
+    onboardingCompleted = true;
+    if (personaPresetId != null && personaPresetId.isNotEmpty) {
+      quickPersonaPresetId = personaPresetId;
+    }
+    if (personaNote != null) {
+      quickPersonaNote = personaNote.trim();
+    }
+    _changed();
+  }
+
+  void resetOnboarding() {
+    onboardingCompleted = false;
+    _changed();
+  }
+
+  void setQuickPersona({required String presetId, String? note}) {
+    quickPersonaPresetId = presetId;
+    if (note != null) {
+      quickPersonaNote = note.trim();
+    }
+    _changed();
+  }
+
   void setAccentTheme(AppAccentTheme value) {
     accentTheme = value;
     _changed();
@@ -4910,6 +4951,10 @@ $japanesePunctuationRule
       _preferences.setBool('ambient_enabled', ambientEnabled),
       _preferences.setDouble('ambient_volume', ambientVolume),
       _preferences.setBool('liquid_glass_chat_ui', liquidGlassChatUi),
+      _preferences.setBool('left_handed_thumb_mode', leftHandedThumbMode),
+      _preferences.setBool('onboarding_completed_v2', onboardingCompleted),
+      _preferences.setString('quick_persona_preset_id', quickPersonaPresetId),
+      _preferences.setString('quick_persona_note', quickPersonaNote),
       _preferences.setBool(
         'pause_character_animation_on_fullscreen_pages',
         pauseCharacterAnimationOnFullscreenPages,

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/atelier_theme.dart';
 import 'app_localization.dart';
+
+export '../core/theme/atelier_semantic_colors.dart';
+export '../core/theme/atelier_theme.dart';
 
 enum AppAccentTheme { jade, amber, ocean, lavender, rose, champagne, graphite }
 
@@ -8,12 +12,12 @@ enum AppTextColor { theme, black, white }
 
 extension AppAccentThemeData on AppAccentTheme {
   String label(AppLanguage language) => switch (this) {
-    AppAccentTheme.jade => language.text('翡翠绿', 'Jade', '翡翠'),
+    AppAccentTheme.jade => language.text('翡翠綠', 'Jade', '翡翠'),
     AppAccentTheme.amber => language.text('琥珀橙', 'Amber', '琥珀'),
-    AppAccentTheme.ocean => language.text('星海蓝', 'Ocean', '星海'),
+    AppAccentTheme.ocean => language.text('星海藍', 'Ocean', '星海'),
     AppAccentTheme.lavender => language.text('薰衣紫', 'Lavender', 'ラベンダー'),
-    AppAccentTheme.rose => language.text('蔷薇粉', 'Rose', 'ローズ'),
-    AppAccentTheme.champagne => language.text('香槟金', 'Champagne', 'シャンパン'),
+    AppAccentTheme.rose => language.text('薔薇粉', 'Rose', 'ローズ'),
+    AppAccentTheme.champagne => language.text('香檳金', 'Champagne', 'シャンパン'),
     AppAccentTheme.graphite => language.text('石墨灰', 'Graphite', 'グラファイト'),
   };
 
@@ -28,7 +32,7 @@ extension AppAccentThemeData on AppAccentTheme {
   };
 }
 
-final _themes = <(AppAccentTheme, Brightness), ThemeData>{};
+final _themes = <(AppAccentTheme, Brightness, bool), ThemeData>{};
 
 class DialogueAppearance extends ThemeExtension<DialogueAppearance> {
   const DialogueAppearance({
@@ -88,91 +92,13 @@ ThemeData withDialogueAppearance(
 
 ThemeData atelierTheme(
   AppAccentTheme accent,
-  Brightness brightness,
-) => _themes.putIfAbsent((accent, brightness), () {
-  final dark = brightness == Brightness.dark;
-  final primary = dark
-      ? Color.lerp(accent.color, Colors.white, 0.52)!
-      : accent.color;
-  final surface = Color.lerp(
-    dark ? const Color(0xFF191C1D) : const Color(0xFFF7F6F2),
-    accent.color,
-    dark ? 0.04 : 0.025,
-  )!;
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: accent.color,
-        brightness: brightness,
-        surface: surface,
-      ).copyWith(
-        primary: primary,
-        onPrimary: dark ? const Color(0xFF171A1A) : Colors.white,
-      );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: surface,
-    appBarTheme: AppBarTheme(
-      // Shell menu: 8 px top inset + 48 px button + 8 px bottom inset.
-      // Keep titles and back buttons on that same 32 px center line.
-      toolbarHeight: 64,
-      backgroundColor: surface,
-      foregroundColor: scheme.onSurface,
-      surfaceTintColor: Colors.transparent,
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: dark ? const Color(0xE624282C) : const Color(0xD9F1F3F4),
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.black.withValues(alpha: dark ? .40 : .18),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-    ),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: InputBorder.none,
-      isDense: true,
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: ButtonStyle(
-        side: WidgetStateProperty.resolveWith(
-          (states) => BorderSide(
-            color: states.contains(WidgetState.disabled)
-                ? scheme.onSurface.withValues(alpha: .12)
-                : scheme.outline,
-            width: 0,
-          ),
-        ),
-      ),
-    ),
-    chipTheme: ChipThemeData(
-      side: BorderSide(color: scheme.outlineVariant, width: 0),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: ButtonStyle(
-        side: WidgetStateProperty.resolveWith(
-          (states) => BorderSide(
-            color: states.contains(WidgetState.disabled)
-                ? scheme.onSurface.withValues(alpha: .12)
-                : scheme.outline,
-            width: 0,
-          ),
-        ),
-      ),
-    ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
-            ? null
-            : states.contains(WidgetState.selected)
-            ? scheme.onPrimary
-            : scheme.outline,
-      ),
-      trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
-            ? null
-            : states.contains(WidgetState.selected)
-            ? primary
-            : scheme.surfaceContainerHighest,
-      ),
-    ),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
-  );
-});
+  Brightness brightness, {
+  bool amoledBlack = false,
+}) => _themes.putIfAbsent(
+  (accent, brightness, amoledBlack),
+  () => buildAtelierM3ETheme(
+    accent: accent,
+    brightness: brightness,
+    amoledBlack: amoledBlack,
+  ),
+);

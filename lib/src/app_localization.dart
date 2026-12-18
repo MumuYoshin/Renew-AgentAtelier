@@ -1,4 +1,4 @@
-enum AppThemePreference { system, light, dark }
+enum AppThemePreference { system, light, dark, amoled }
 
 enum AppLanguage { chinese, english, japanese }
 
@@ -61,5 +61,12 @@ extension AppThemePreferenceData on AppThemePreference {
     ),
     AppThemePreference.light => uiLanguage.text('淺色模式', 'Light', 'ライト'),
     AppThemePreference.dark => uiLanguage.text('深色模式', 'Dark', 'ダーク'),
+    AppThemePreference.amoled => uiLanguage.text(
+      'AMOLED 純黑',
+      'AMOLED Black',
+      'AMOLED ブラック',
+    ),
   };
+
+  bool get usesAmoledBlack => this == AppThemePreference.amoled;
 }

@@ -17,6 +17,8 @@ import 'page_transition_surface.dart';
 import 'runtime_log.dart';
 import 'settings_screen.dart';
 import 'soundscape_controller.dart';
+import '../features/companion/companion.dart';
+import '../features/settings/settings.dart';
 import 'update/update_dialog.dart';
 import 'update/update_runtime.dart';
 import 'update/update_models.dart';
@@ -80,6 +82,8 @@ class _AppShellState extends State<AppShell>
   bool _chatUiHidden = false;
   bool _chatFullscreen = false;
   bool _borderless = false;
+  bool _showLegacyAdvancedSettings = false;
+  bool _showOnboarding = false;
   late final AnimationController _pageTransition;
   late final AnimationController _pageReveal;
   bool _pageTransitionActive = false;
@@ -283,13 +287,22 @@ class _AppShellState extends State<AppShell>
     if (_pageTransitionActive) return;
     // One owner handles root back events. Nested PopScopes on the same route
     // would all be notified, potentially closing two levels in one gesture.
+    if (_showOnboarding) {
+      setState(() => _showOnboarding = false);
+      return;
+    }
     if (_menuOpen) {
       setState(() => _menuOpen = false);
       return;
     }
-    if (_destination == AppDestination.settings &&
-        (_settingsKey.currentState?.handleBack() ?? false)) {
-      return;
+    if (_destination == AppDestination.settings) {
+      if (_showLegacyAdvancedSettings) {
+        if (_settingsKey.currentState?.handleBack() ?? false) {
+          return;
+        }
+        setState(() => _showLegacyAdvancedSettings = false);
+        return;
+      }
     }
     if (_chatUiHidden) {
       setState(() => _chatUiHidden = false);
@@ -297,6 +310,32 @@ class _AppShellState extends State<AppShell>
     }
     if (_navigation.canGoBack) {
       unawaited(_transitionTo(_navigation.previous!, _navigation.goBack));
+    }
+  }
+
+  void _handleOnboardingComplete(OnboardingResult result) {
+    if (result.endpointPreset.isGemini) {
+      widget.controller.configureGemini(
+        enabled: true,
+        baseUrl: result.baseUrl,
+        model: result.modelName,
+      );
+    } else {
+      widget.controller.configureAi(
+        enabled: true,
+        baseUrl: result.baseUrl,
+        model: result.modelName,
+      );
+    }
+    widget.controller.completeOnboarding(
+      personaPresetId: result.personaPresetId,
+      personaNote: result.personaNote,
+    );
+    setState(() {
+      _showOnboarding = false;
+    });
+    if (_destination != AppDestination.chat) {
+      _selectDestination(AppDestination.chat);
     }
   }
 
@@ -314,6 +353,14 @@ class _AppShellState extends State<AppShell>
   }
 
   Widget _buildDestinationPage(AppDestination destination) {
+    if (_showOnboarding) {
+      return CompanionOnboardingFlow(
+        language: widget.controller.interfaceLanguage,
+        initialPersonaPresetId: widget.controller.quickPersonaPresetId,
+        initialPersonaNote: widget.controller.quickPersonaNote,
+        onComplete: _handleOnboardingComplete,
+      );
+    }
     return switch (destination) {
       AppDestination.chat => const SizedBox.shrink(),
       AppDestination.runtimeLogs => RuntimeLogScreen(
@@ -322,13 +369,25 @@ class _AppShellState extends State<AppShell>
         liquidGlass: widget.controller.liquidGlassChatUi,
         onMenuPressed: _openMenu,
       ),
-      AppDestination.settings => SettingsScreen(
-        key: _settingsKey,
-        backHandledByShell: true,
-        controller: widget.controller,
-        onMenuPressed: _openMenu,
-        updateRuntime: _updates,
-      ),
+      AppDestination.settings => _showLegacyAdvancedSettings
+          ? SettingsScreen(
+              key: _settingsKey,
+              backHandledByShell: true,
+              controller: widget.controller,
+              onMenuPressed: () =>
+                  setState(() => _showLegacyAdvancedSettings = false),
+              updateRuntime: _updates,
+            )
+          : AtelierSettingsPage(
+              controller: widget.controller,
+              onClose: _handleBack,
+              onRelaunchOnboarding: () =>
+                  setState(() => _showOnboarding = true),
+              onOpenLegacyAdvancedSettings: () =>
+                  setState(() => _showLegacyAdvancedSettings = true),
+              onOpenRuntimeLogs: () =>
+                  _selectDestination(AppDestination.runtimeLogs),
+            ),
     };
   }
 

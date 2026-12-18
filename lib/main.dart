@@ -201,7 +201,11 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       darkTheme: controller == null
           ? null
           : withDialogueAppearance(
-              atelierTheme(controller.accentTheme, Brightness.dark),
+              atelierTheme(
+                controller.accentTheme,
+                Brightness.dark,
+                amoledBlack: controller.themePreference.usesAmoledBlack,
+              ),
               controller.textColorTheme,
               controller.translationOnly &&
                   controller.translationLanguage.name != 'none',
@@ -211,7 +215,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       themeMode: switch (controller?.themePreference) {
         AppThemePreference.system || null => ThemeMode.system,
         AppThemePreference.light => ThemeMode.light,
-        AppThemePreference.dark => ThemeMode.dark,
+        AppThemePreference.dark || AppThemePreference.amoled => ThemeMode.dark,
       },
       home: Stack(
         fit: StackFit.expand,

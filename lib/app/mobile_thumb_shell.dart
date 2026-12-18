@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/navigation/onion_navigation_controller.dart';
 import '../features/chat/chat.dart';
+import '../features/companion/companion.dart';
 import '../src/app_localization.dart';
 
 /// Android Thumb-First immersive companion stage shell.
@@ -31,6 +32,8 @@ class MobileThumbShell extends StatelessWidget {
     this.leftHanded = false,
     this.isBusy = false,
     this.isStreaming = false,
+    this.activityProgress,
+    this.stageAtmosphere,
     this.focusNode,
   });
 
@@ -50,6 +53,8 @@ class MobileThumbShell extends StatelessWidget {
   final bool leftHanded;
   final bool isBusy;
   final bool isStreaming;
+  final double? activityProgress;
+  final StageAtmospherePreset? stageAtmosphere;
   final FocusNode? focusNode;
 
   String _overlayTitle(StageOverlayPanel panel) => switch (panel) {
@@ -132,6 +137,10 @@ class MobileThumbShell extends StatelessWidget {
               // Hotspot 1: Full-screen edge-to-edge interactive character stage.
               stageWidget,
 
+              // Subtle time-of-day lighting atmosphere wash.
+              if (stageAtmosphere != null)
+                StageAtmosphereOverlay(preset: stageAtmosphere!),
+
               // Focus-yielding dimmer when full history takes attention.
               StageFocusDimmer(
                 dimmed: navigation.shouldDimStage,
@@ -208,6 +217,7 @@ class MobileThumbShell extends StatelessWidget {
                         leftHanded: leftHanded,
                         isBusy: isBusy || isStreaming,
                         activityMode: navigation.activityMode,
+                        activityProgress: activityProgress,
                         hintText: language.text(
                           '說點什麼…',
                           'Say something…',

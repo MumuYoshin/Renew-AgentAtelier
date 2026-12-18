@@ -39,6 +39,7 @@ class ThumbHubBar extends StatefulWidget {
     this.leftHanded = false,
     this.isBusy = false,
     this.activityMode = StageActivityMode.none,
+    this.activityProgress,
     this.hintText = '說點什麼…',
     this.sendTooltip = '發送',
     this.hubTooltip = '主動作中樞',
@@ -53,6 +54,7 @@ class ThumbHubBar extends StatefulWidget {
   final bool leftHanded;
   final bool isBusy;
   final StageActivityMode activityMode;
+  final double? activityProgress;
   final String hintText;
   final String sendTooltip;
   final String hubTooltip;
@@ -123,6 +125,7 @@ class _ThumbHubBarState extends State<ThumbHubBar>
       expanded: widget.submenuOpen,
       isBusy: widget.isBusy,
       activityMode: widget.activityMode,
+      activityProgress: widget.activityProgress,
       tooltip: widget.hubTooltip,
       onPressed: widget.onToggleSubmenu,
     );
@@ -262,6 +265,7 @@ class _CircularHubFab extends StatelessWidget {
     required this.expanded,
     required this.isBusy,
     required this.activityMode,
+    this.activityProgress,
     required this.tooltip,
     required this.onPressed,
   });
@@ -270,6 +274,7 @@ class _CircularHubFab extends StatelessWidget {
   final bool expanded;
   final bool isBusy;
   final StageActivityMode activityMode;
+  final double? activityProgress;
   final String tooltip;
   final VoidCallback onPressed;
 
@@ -295,6 +300,12 @@ class _CircularHubFab extends StatelessWidget {
       _ => Icons.add_rounded,
     };
 
+    final showActivityRing =
+        !isBusy &&
+        activityMode != StageActivityMode.none &&
+        activityProgress != null;
+    final showRing = isBusy || showActivityRing;
+
     return Tooltip(
       message: tooltip,
       child: SizedBox.square(
@@ -310,9 +321,22 @@ class _CircularHubFab extends StatelessWidget {
                   strokeWidth: 3,
                   color: semantics.progressRing,
                 ),
+              )
+            else if (showActivityRing)
+              SizedBox.square(
+                key: const Key('thumb_hub_activity_ring'),
+                dimension: size,
+                child: CircularProgressIndicator(
+                  value: activityProgress!.clamp(0.0, 1.0),
+                  strokeWidth: 3,
+                  backgroundColor: theme.colorScheme.onSurface.withValues(
+                    alpha: 0.14,
+                  ),
+                  color: semantics.progressRing,
+                ),
               ),
             SizedBox.square(
-              dimension: isBusy ? size - 6 : size,
+              dimension: showRing ? size - 6 : size,
               child: Material(
                 key: const Key('thumb_hub_fab'),
                 color: fillColor,

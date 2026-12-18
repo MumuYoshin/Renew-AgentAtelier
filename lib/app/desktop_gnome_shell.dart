@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/navigation/onion_navigation_controller.dart';
 import '../core/theme/atelier_semantic_colors.dart';
 import '../features/chat/chat.dart';
+import '../features/companion/companion.dart';
 import '../src/app_localization.dart';
 
 class _OnionEscapeIntent extends Intent {
@@ -46,6 +47,7 @@ class DesktopGnomeShell extends StatelessWidget {
     this.latestTranslation,
     this.isBusy = false,
     this.isStreaming = false,
+    this.stageAtmosphere,
     this.focusNode,
   });
 
@@ -64,6 +66,7 @@ class DesktopGnomeShell extends StatelessWidget {
   final VoidCallback onOpenSettings;
   final bool isBusy;
   final bool isStreaming;
+  final StageAtmospherePreset? stageAtmosphere;
   final FocusNode? focusNode;
 
   String _overlayTitle(StageOverlayPanel panel) => switch (panel) {
@@ -139,6 +142,10 @@ class DesktopGnomeShell extends StatelessWidget {
                 children: [
                   // Centered spacious stage
                   stageWidget,
+
+                  // Subtle time-of-day lighting atmosphere wash
+                  if (stageAtmosphere != null)
+                    StageAtmosphereOverlay(preset: stageAtmosphere!),
 
                   // Subtle activity edge aura
                   AmbientEdgeGlow(mode: navigation.activityMode),

@@ -773,6 +773,10 @@ class AppController extends ChangeNotifier {
   bool onboardingCompleted = false;
   String quickPersonaPresetId = 'gentle_listener';
   String quickPersonaNote = '';
+  String customSyncDirectory = '';
+  bool syncIncludeGeneratedImages = false;
+  bool proactiveCompanionEnabled = true;
+  DateTime? lastSyncedAt;
   bool pauseCharacterAnimationOnFullscreenPages = true;
   bool gazeTrackingEnabled = true;
   bool showMicrophoneButton = false;
@@ -1073,6 +1077,14 @@ class AppController extends ChangeNotifier {
     quickPersonaPresetId =
         _preferences.getString('quick_persona_preset_id') ?? 'gentle_listener';
     quickPersonaNote = _preferences.getString('quick_persona_note') ?? '';
+    customSyncDirectory =
+        _preferences.getString('custom_sync_directory_v1') ?? '';
+    syncIncludeGeneratedImages =
+        _preferences.getBool('sync_include_generated_images_v1') ?? false;
+    proactiveCompanionEnabled =
+        _preferences.getBool('proactive_companion_enabled_v1') ?? true;
+    final rawLastSync = _preferences.getString('last_synced_at_v1');
+    lastSyncedAt = rawLastSync == null ? null : DateTime.tryParse(rawLastSync);
     pauseCharacterAnimationOnFullscreenPages =
         _preferences.getBool('pause_character_animation_on_fullscreen_pages') ??
         true;
@@ -4544,6 +4556,30 @@ $japanesePunctuationRule
     _changed();
   }
 
+  void setCustomSyncDirectory(String path) {
+    final normalized = path.trim();
+    if (customSyncDirectory == normalized) return;
+    customSyncDirectory = normalized;
+    _changed();
+  }
+
+  void setSyncIncludeGeneratedImages(bool value) {
+    if (syncIncludeGeneratedImages == value) return;
+    syncIncludeGeneratedImages = value;
+    _changed();
+  }
+
+  void setProactiveCompanionEnabled(bool value) {
+    if (proactiveCompanionEnabled == value) return;
+    proactiveCompanionEnabled = value;
+    _changed();
+  }
+
+  void markSyncedAt(DateTime timestamp) {
+    lastSyncedAt = timestamp.toUtc();
+    _changed();
+  }
+
   void setAccentTheme(AppAccentTheme value) {
     accentTheme = value;
     _changed();
@@ -4955,6 +4991,20 @@ $japanesePunctuationRule
       _preferences.setBool('onboarding_completed_v2', onboardingCompleted),
       _preferences.setString('quick_persona_preset_id', quickPersonaPresetId),
       _preferences.setString('quick_persona_note', quickPersonaNote),
+      _preferences.setString('custom_sync_directory_v1', customSyncDirectory),
+      _preferences.setBool(
+        'sync_include_generated_images_v1',
+        syncIncludeGeneratedImages,
+      ),
+      _preferences.setBool(
+        'proactive_companion_enabled_v1',
+        proactiveCompanionEnabled,
+      ),
+      if (lastSyncedAt != null)
+        _preferences.setString(
+          'last_synced_at_v1',
+          lastSyncedAt!.toUtc().toIso8601String(),
+        ),
       _preferences.setBool(
         'pause_character_animation_on_fullscreen_pages',
         pauseCharacterAnimationOnFullscreenPages,

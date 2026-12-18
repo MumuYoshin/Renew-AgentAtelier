@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/navigation/onion_navigation_controller.dart';
 import '../features/chat/models/chat_models.dart';
+import '../features/companion/companion.dart';
 import '../src/app_localization.dart';
 import 'desktop_gnome_shell.dart';
 import 'mobile_thumb_shell.dart';
@@ -28,6 +29,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
     this.leftHanded = false,
     this.isBusy = false,
     this.isStreaming = false,
+    this.activityProgress,
+    this.stageAtmosphere,
     this.focusNode,
     this.shellModeOverride,
   });
@@ -48,6 +51,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
   final bool leftHanded;
   final bool isBusy;
   final bool isStreaming;
+  final double? activityProgress;
+  final StageAtmospherePreset? stageAtmosphere;
   final FocusNode? focusNode;
   final AtelierShellMode? shellModeOverride;
 
@@ -74,6 +79,7 @@ class AtelierAdaptiveShell extends StatelessWidget {
         onOpenSettings: onOpenSettings,
         isBusy: isBusy,
         isStreaming: isStreaming,
+        stageAtmosphere: stageAtmosphere,
         focusNode: focusNode,
       ),
       AtelierShellMode.mobileThumbFirst => MobileThumbShell(
@@ -92,6 +98,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
         leftHanded: leftHanded,
         isBusy: isBusy,
         isStreaming: isStreaming,
+        activityProgress: activityProgress,
+        stageAtmosphere: stageAtmosphere,
         focusNode: focusNode,
       ),
     };

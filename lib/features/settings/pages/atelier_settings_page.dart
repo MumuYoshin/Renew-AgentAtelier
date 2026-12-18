@@ -8,6 +8,7 @@ import '../../../src/app_localization.dart';
 import 'ai_service_settings_group.dart';
 import 'appearance_settings_group.dart';
 import 'companion_settings_group.dart';
+import 'sync_settings_group.dart';
 import 'voice_activity_settings_group.dart';
 
 enum AtelierSettingsCategory {
@@ -15,6 +16,7 @@ enum AtelierSettingsCategory {
   aiService,
   companion,
   voiceAndActivity,
+  syncAndData,
 }
 
 class _CloseSettingsIntent extends Intent {
@@ -70,6 +72,8 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
           lang.text('角色與性格', 'Companion', 'キャラクター'),
         AtelierSettingsCategory.voiceAndActivity =>
           lang.text('語音與活動', 'Voice & ASMR', '音声と活動'),
+        AtelierSettingsCategory.syncAndData =>
+          lang.text('同步與備份', 'Sync & Data', '同期とバックアップ'),
       };
 
   IconData _categoryIcon(AtelierSettingsCategory category) => switch (category) {
@@ -77,6 +81,7 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
     AtelierSettingsCategory.aiService => Icons.hub_outlined,
     AtelierSettingsCategory.companion => Icons.auto_awesome_outlined,
     AtelierSettingsCategory.voiceAndActivity => Icons.headphones_outlined,
+    AtelierSettingsCategory.syncAndData => Icons.sync_rounded,
   };
 
   Widget _buildActiveGroup() {
@@ -97,6 +102,9 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
         controller: widget.controller,
         onOpenAdvancedVoice: widget.onOpenLegacyAdvancedSettings,
         onOpenRuntimeLogs: widget.onOpenRuntimeLogs,
+      ),
+      AtelierSettingsCategory.syncAndData => SyncSettingsGroup(
+        controller: widget.controller,
       ),
     };
   }

@@ -13,7 +13,6 @@ import android.os.Looper
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
-import com.gdelataillade.alarm.services.AlarmCallAudioPolicy
 
 /**
  * Watches the system communication mode as well as media audio focus. No attempt
@@ -163,7 +162,7 @@ object CallAudioGuard {
             phoneState == TelephonyManager.CALL_STATE_OFFHOOK
         )
 
-    private fun isAlarmActive(): Boolean = AlarmCallAudioPolicy.hasActivePlayers()
+    private fun isAlarmActive(): Boolean = false
 
     @Suppress("DEPRECATION")
     private fun refreshSystemState() {

@@ -17,6 +17,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:spine_flutter/spine_flutter.dart' hide Color;
 
+import '../features/stage/stage.dart';
 import 'ai_services.dart';
 import 'continuous_asmr_page.dart';
 import 'auxiliary_llm_tasks.dart';
@@ -354,6 +355,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _appearance.hasImportedSpine;
   bool get _usesLive2d =>
       _appearance.characterId == _activeCharacterId && _appearance.isLive2d;
+  bool get _usesImageSprite =>
+      _appearance.characterId == _activeCharacterId &&
+      _appearance.isImageSprite;
   bool get _usesMappedSpine =>
       _usesProtectedSpine && _appearance.rigProfile == 'generic_spine';
   MappedSpineCapabilities? _mappedSpine;
@@ -7420,6 +7424,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           )
         else if (_usesLive2d)
           _buildLive2dCharacter()
+        else if (_usesImageSprite)
+          _buildImageSpriteCharacter()
         else
           _buildModelImportPlaceholder(),
         if (!widget.hideUi)
@@ -7456,6 +7462,43 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return _currentSpeechEnergy;
     }
     return (sin(position.inMilliseconds / 90) * 0.2 + 0.3).clamp(0.0, 1.0);
+  }
+
+  Widget _buildImageSpriteCharacter() {
+    final pack = LocalImageSpriteStore.instance.byId(
+      _appearance.id,
+      characterId: _appearance.characterId,
+    );
+    if (pack == null) {
+      return _buildModelImportPlaceholder();
+    }
+    final stage = widget.controller.stageController;
+    final paused =
+        widget.pauseCharacterAnimation ||
+        !widget.pageActive ||
+        _lifecyclePaused;
+    if (stage.appearanceId != pack.id ||
+        stage.format != StageRenderFormat.imageSprite) {
+      stage.bindAppearance(
+        format: StageRenderFormat.imageSprite,
+        appearanceId: pack.id,
+        spritePack: pack,
+        supportedExpressions: pack.availableExpressions,
+        ready: true,
+      );
+    }
+    if (stage.expression != _currentExpression) {
+      stage.setExpression(_currentExpression);
+    }
+    stage.setPaused(paused);
+    stage.setSpeaking(_isCharacterSpeaking, energy: _currentSpeechEnergy);
+
+    return ImageSpriteStageView(
+      key: ValueKey('image-sprite-${pack.characterId}-${pack.id}'),
+      pack: pack,
+      controller: stage,
+      onReady: widget.onCharacterReady,
+    );
   }
 
   Widget _buildLive2dCharacter() {

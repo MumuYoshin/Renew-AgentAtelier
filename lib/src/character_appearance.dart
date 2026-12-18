@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 
+import '../features/stage/services/local_image_sprite_store.dart';
 import 'character_expression.dart';
 import 'character_idle_behavior.dart';
 import 'protected_character_assets.dart';
@@ -24,6 +25,7 @@ class CharacterAppearance {
     this.live2dModelDirectory,
     this.live2dModelFileName,
     this.live2dManifestFileName,
+    this.imageSpriteDirectory,
     this.skeletonExtension = 'skel',
     this.spineVersion = '4.2',
     this.rigProfile = 'ryza',
@@ -43,13 +45,16 @@ class CharacterAppearance {
   final String? live2dModelDirectory;
   final String? live2dModelFileName;
   final String? live2dManifestFileName;
+  final String? imageSpriteDirectory;
   final String skeletonExtension;
   final String spineVersion;
   final String rigProfile;
   final String? posture;
   bool get isLive2d => live2dModelDirectory != null;
+  bool get isImageSprite => imageSpriteDirectory != null;
   bool get hasImportedSpine =>
       !isLive2d &&
+      !isImageSprite &&
       LocalSkinStore.instance.containsPackage(
         assetName,
         characterId: characterId,
@@ -266,6 +271,30 @@ void registerLocalSkinAppearances() {
       ),
     );
   }
+  for (final pack in LocalImageSpriteStore.instance.packs) {
+    if (characterAppearances.any(
+      (appearance) =>
+          appearance.id == pack.id &&
+          appearance.characterId == pack.characterId,
+    )) {
+      continue;
+    }
+    characterAppearances.add(
+      CharacterAppearance(
+        id: pack.id,
+        characterId: pack.characterId,
+        label: pack.label,
+        description: pack.hasMultipleExpressions ? '本地匯入多表情立繪' : '本地匯入圖片立繪',
+        promptDescription: '目前使用使用者匯入的圖片立繪角色，外觀細節以立繪與角色檔案為準。',
+        assetName: pack.id,
+        animated: true,
+        idleAnimations: const [],
+        hasPreview: true,
+        imageSpriteDirectory: pack.directory,
+        rigProfile: 'image_sprite',
+      ),
+    );
+  }
 }
 
 List<String> _storedIdleAnimations(String? source) {
@@ -291,13 +320,20 @@ List<CharacterAppearance> importedCharacterAppearances(String characterId) =>
         .where(
           (appearance) =>
               appearance.characterId == characterId &&
-              (appearance.isLive2d || appearance.hasImportedSpine),
+              (appearance.isImageSprite ||
+                  appearance.isLive2d ||
+                  appearance.hasImportedSpine),
         )
         .toList();
 
 /// Imported models form one library. Legacy owner IDs are storage metadata.
 List<CharacterAppearance> importedModelAppearances() => characterAppearances
-    .where((appearance) => appearance.isLive2d || appearance.hasImportedSpine)
+    .where(
+      (appearance) =>
+          appearance.isImageSprite ||
+          appearance.isLive2d ||
+          appearance.hasImportedSpine,
+    )
     .toList();
 
 const characterOneShotAnimations = <String>[

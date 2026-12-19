@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'ai_services.dart';
 import 'app_controller.dart';
 import 'app_identity.dart';
 import 'android_companion_runtime.dart';
@@ -15,10 +16,12 @@ import 'glass_ui.dart';
 import 'page_navigation.dart';
 import 'page_transition_surface.dart';
 import 'runtime_log.dart';
-import 'settings_screen.dart';
+import 'runtime_log_screen.dart';
+import 'settings_detail_page.dart';
 import 'soundscape_controller.dart';
 import '../features/companion/companion.dart';
 import '../features/settings/settings.dart';
+import 'update/update_center_page.dart';
 import 'update/update_dialog.dart';
 import 'update/update_runtime.dart';
 import 'update/update_models.dart';
@@ -76,13 +79,11 @@ class _AppShellState extends State<AppShell>
   bool _companionStopped = false;
   final _navigation = PageNavigation(AppDestination.chat);
   AppDestination get _destination => _navigation.current;
-  final _settingsKey = GlobalKey<SettingsScreenState>();
   final _runtimeLogsKey = GlobalKey();
   bool _menuOpen = false;
   bool _chatUiHidden = false;
   bool _chatFullscreen = false;
   bool _borderless = false;
-  bool _showLegacyAdvancedSettings = false;
   bool _showOnboarding = false;
   late final AnimationController _pageTransition;
   late final AnimationController _pageReveal;
@@ -295,15 +296,6 @@ class _AppShellState extends State<AppShell>
       setState(() => _menuOpen = false);
       return;
     }
-    if (_destination == AppDestination.settings) {
-      if (_showLegacyAdvancedSettings) {
-        if (_settingsKey.currentState?.handleBack() ?? false) {
-          return;
-        }
-        setState(() => _showLegacyAdvancedSettings = false);
-        return;
-      }
-    }
     if (_chatUiHidden) {
       setState(() => _chatUiHidden = false);
       return;
@@ -314,18 +306,29 @@ class _AppShellState extends State<AppShell>
   }
 
   void _handleOnboardingComplete(OnboardingResult result) {
+    final trimmedKey = result.apiKey.trim();
     if (result.endpointPreset.isGemini) {
       widget.controller.configureGemini(
         enabled: true,
         baseUrl: result.baseUrl,
         model: result.modelName,
       );
+      if (trimmedKey.isNotEmpty) {
+        unawaited(const SecretStore().writeGeminiKey(trimmedKey));
+      }
     } else {
       widget.controller.configureAi(
         enabled: true,
         baseUrl: result.baseUrl,
         model: result.modelName,
       );
+      if (trimmedKey.isNotEmpty) {
+        unawaited(
+          const SecretStore().writeOpenAiSlotKeys({
+            widget.controller.activeOpenAiSlot: trimmedKey,
+          }),
+        );
+      }
     }
     widget.controller.completeOnboarding(
       personaPresetId: result.personaPresetId,
@@ -369,25 +372,23 @@ class _AppShellState extends State<AppShell>
         liquidGlass: widget.controller.liquidGlassChatUi,
         onMenuPressed: _openMenu,
       ),
-      AppDestination.settings => _showLegacyAdvancedSettings
-          ? SettingsScreen(
-              key: _settingsKey,
-              backHandledByShell: true,
-              controller: widget.controller,
-              onMenuPressed: () =>
-                  setState(() => _showLegacyAdvancedSettings = false),
-              updateRuntime: _updates,
-            )
-          : AtelierSettingsPage(
-              controller: widget.controller,
-              onClose: _handleBack,
-              onRelaunchOnboarding: () =>
-                  setState(() => _showOnboarding = true),
-              onOpenLegacyAdvancedSettings: () =>
-                  setState(() => _showLegacyAdvancedSettings = true),
-              onOpenRuntimeLogs: () =>
-                  _selectDestination(AppDestination.runtimeLogs),
-            ),
+      AppDestination.settings => AtelierSettingsPage(
+        controller: widget.controller,
+        onClose: _handleBack,
+        onRelaunchOnboarding: () => setState(() => _showOnboarding = true),
+        onOpenRuntimeLogs: () => _selectDestination(AppDestination.runtimeLogs),
+        onOpenUpdateCenter: _updates == null
+            ? null
+            : () => pushSettingsPage<void>(
+                context: context,
+                controller: widget.controller,
+                builder: (_) => UpdateCenterPage(
+                  runtime: _updates!,
+                  language: widget.controller.interfaceLanguage,
+                  liquidGlass: widget.controller.liquidGlassChatUi,
+                ),
+              ),
+      ),
     };
   }
 

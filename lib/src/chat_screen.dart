@@ -7273,9 +7273,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 12),
                 Text(
                   language.text(
-                    '请导入此角色的模型',
-                    'Import a model for this character',
-                    'このキャラクターのモデルを読み込んでください',
+                    '請導入角色立繪或模型',
+                    'Import a portrait or model for this character',
+                    'このキャラクターの立ち絵またはモデルを読み込んでください',
                   ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -7286,9 +7286,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 8),
                 Text(
                   language.text(
-                    '支持 Spine 4.2、Android Spine 3.6 JSON 和 Live2D，导入前先进行 AI 映射。\n每个模型独立保存人物设定、聊天与记忆。',
-                    'Spine 4.2, Android Spine 3.6 JSON and Live2D are supported.\nEach model owns its character settings, chat and memory.',
-                    'Spine 4.2、Android の Spine 3.6 JSON と Live2D に対応。\nモデルごとにキャラクター設定・会話・記憶を保存します。',
+                    '支援圖片立繪 (PNG/WebP/JPG)、Live2D 與 Spine 模型。\n每個角色獨立保存人物設定、聊天與記憶。',
+                    'Image sprites (PNG/WebP/JPG), Live2D and Spine models are supported.\nEach character owns its settings, chat and memory.',
+                    '立ち絵画像 (PNG/WebP/JPG)・Live2D・Spine に対応。\nキャラクターごとに設定・会話・記憶を保存します。',
                   ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white70),
@@ -7297,14 +7297,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 FilledButton.icon(
                   icon: const Icon(Icons.file_open_outlined),
                   label: Text(
-                    language.text('导入模型', 'Import model', 'モデルを読み込む'),
+                    language.text('導入立繪 / 模型', 'Import portrait / model', '立ち絵・モデルを読み込む'),
                   ),
                   onPressed: () => showModalBottomSheet<void>(
                     context: context,
                     isScrollControlled: true,
                     builder: (sheetContext) => SafeArea(
                       child: SizedBox(
-                        height: 400,
+                        height: 460,
                         child: SkinImportControls(
                           controller: widget.controller,
                           characterId: _activeCharacterId,

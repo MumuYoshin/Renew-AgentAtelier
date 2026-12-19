@@ -165,9 +165,17 @@ class SettingsScreenState extends State<SettingsScreen> {
 
   void _backFromSection() {
     if (_isShortcutRoot) {
-      Navigator.of(context).maybePop();
-    } else {
+      if (widget.backHandledByShell) {
+        widget.onMenuPressed();
+      } else {
+        Navigator.of(context).maybePop();
+      }
+    } else if (_category != null) {
       _backToCategories();
+    } else if (widget.backHandledByShell) {
+      widget.onMenuPressed();
+    } else {
+      Navigator.of(context).maybePop();
     }
   }
 
@@ -197,20 +205,30 @@ class SettingsScreenState extends State<SettingsScreen> {
     if (_detailPages > 0) return const SizedBox.expand();
     final language = controller.interfaceLanguage;
     final thinking = controller.modelThinking;
+    final showBackButton =
+        !widget.embedded && (_category != null || widget.backHandledByShell);
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: glassPageHeaderColor(context),
         automaticallyImplyLeading: false,
+        titleSpacing: showBackButton ? 4 : null,
         title: Padding(
-          padding: EdgeInsets.only(left: widget.embedded ? 40 : 58),
+          padding: EdgeInsets.only(
+            left: widget.embedded
+                ? 40
+                : showBackButton
+                ? 0
+                : 12,
+          ),
           child: Row(
             children: [
-              if (_category != null && !widget.embedded)
+              if (showBackButton)
                 IconButton(
+                  key: const Key('legacy_settings_back_btn'),
                   onPressed: _backFromSection,
-                  tooltip: _isShortcutRoot
-                      ? MaterialLocalizations.of(context).backButtonTooltip
+                  tooltip: _isShortcutRoot || _category == null
+                      ? language.text('返回系統設定', 'Back to preferences', '設定へ戻る')
                       : language.text('返回設定', 'Back to settings', '設定へ戻る'),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),

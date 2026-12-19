@@ -18,10 +18,17 @@ ThemeData buildAtelierM3ETheme({
   final useAmoled = dark && amoledBlack;
   final seed = dynamicSeedColor ?? accent.color;
 
-  final primary = dark ? Color.lerp(seed, Colors.white, 0.48)! : seed;
+  final isGraphite =
+      dynamicSeedColor == null && accent == AppAccentTheme.graphite;
+
+  final primary = isGraphite
+      ? (dark ? const Color(0xFFC8CCD2) : const Color(0xFF4A4E54))
+      : (dark ? Color.lerp(seed, Colors.white, 0.48)! : seed);
 
   final baseSurface = useAmoled
       ? const Color(0xFF000000)
+      : isGraphite
+      ? (dark ? const Color(0xFF151618) : const Color(0xFFF5F5F6))
       : Color.lerp(
           dark ? const Color(0xFF141718) : const Color(0xFFF7F6F2),
           seed,
@@ -32,11 +39,20 @@ ThemeData buildAtelierM3ETheme({
     seedColor: seed,
     brightness: brightness,
     surface: baseSurface,
+    dynamicSchemeVariant: isGraphite
+        ? DynamicSchemeVariant.monochrome
+        : DynamicSchemeVariant.tonalSpot,
   );
 
   final scheme = baseScheme.copyWith(
     primary: primary,
     onPrimary: dark ? const Color(0xFF101314) : Colors.white,
+    primaryContainer: isGraphite
+        ? (dark ? const Color(0xFF3A3D42) : const Color(0xFFE0E2E6))
+        : baseScheme.primaryContainer,
+    onPrimaryContainer: isGraphite
+        ? (dark ? const Color(0xFFECEEF2) : const Color(0xFF1C1E21))
+        : baseScheme.onPrimaryContainer,
     surface: baseSurface,
     surfaceContainerLowest: useAmoled
         ? const Color(0xFF000000)

@@ -195,7 +195,9 @@ void main() {
       expect(find.byKey(const Key('migration_import_row')), findsOneWidget);
 
       expect(controller.proactiveCompanionEnabled, isTrue);
-      await tester.tap(find.byKey(const Key('proactive_companion_switch')));
+      final proactiveSwitch = find.byKey(const Key('proactive_companion_switch'));
+      await tester.ensureVisible(proactiveSwitch);
+      await tester.tap(proactiveSwitch);
       await tester.pump();
       expect(controller.proactiveCompanionEnabled, isFalse);
     });

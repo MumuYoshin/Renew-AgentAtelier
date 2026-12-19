@@ -5,6 +5,7 @@ import '../../../app/platform_layout.dart';
 import '../../../core/theme/atelier_semantic_colors.dart';
 import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
+import '../../../src/settings_section.dart';
 import 'ai_service_settings_group.dart';
 import 'appearance_settings_group.dart';
 import 'companion_settings_group.dart';
@@ -27,8 +28,9 @@ class _CloseSettingsIntent extends Intent {
 /// progressive disclosure:
 /// - **Windows / Desktop**: Two-pane layout (left category rail + right
 ///   centered `PreferencesGroup` pane). Supports `Esc` to return to stage.
-/// - **Android / Mobile**: M3E grouped category cards with a thumb-friendly
-///   bottom bar for category switching and single-handed back navigation.
+/// - **Android / Mobile & Narrow Windows**: M3E grouped category cards with a
+///   non-clipping equal-width bottom navigation bar and single-handed back
+///   navigation.
 class AtelierSettingsPage extends StatefulWidget {
   const AtelierSettingsPage({
     super.key,
@@ -37,7 +39,9 @@ class AtelierSettingsPage extends StatefulWidget {
     this.initialCategory = AtelierSettingsCategory.appearance,
     this.onRelaunchOnboarding,
     this.onOpenLegacyAdvancedSettings,
+    this.onOpenAdvancedSection,
     this.onOpenRuntimeLogs,
+    this.onOpenUpdateCenter,
     this.shellModeOverride,
   });
 
@@ -46,7 +50,9 @@ class AtelierSettingsPage extends StatefulWidget {
   final AtelierSettingsCategory initialCategory;
   final VoidCallback? onRelaunchOnboarding;
   final VoidCallback? onOpenLegacyAdvancedSettings;
+  final ValueChanged<SettingsSection>? onOpenAdvancedSection;
   final VoidCallback? onOpenRuntimeLogs;
+  final VoidCallback? onOpenUpdateCenter;
   final AtelierShellMode? shellModeOverride;
 
   @override
@@ -76,6 +82,17 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
           lang.text('同步與備份', 'Sync & Data', '同期とバックアップ'),
       };
 
+  String _categoryShortLabel(
+    AtelierSettingsCategory category,
+    AppLanguage lang,
+  ) => switch (category) {
+    AtelierSettingsCategory.appearance => lang.text('外觀', 'Look', '外観'),
+    AtelierSettingsCategory.aiService => lang.text('AI', 'AI', 'AI'),
+    AtelierSettingsCategory.companion => lang.text('角色', 'Role', 'キャラ'),
+    AtelierSettingsCategory.voiceAndActivity => lang.text('語音', 'Voice', '音声'),
+    AtelierSettingsCategory.syncAndData => lang.text('同步', 'Sync', '同期'),
+  };
+
   IconData _categoryIcon(AtelierSettingsCategory category) => switch (category) {
     AtelierSettingsCategory.appearance => Icons.palette_outlined,
     AtelierSettingsCategory.aiService => Icons.hub_outlined,
@@ -88,19 +105,17 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
     return switch (_category) {
       AtelierSettingsCategory.appearance => AppearanceSettingsGroup(
         controller: widget.controller,
+        onOpenUpdateCenter: widget.onOpenUpdateCenter,
       ),
       AtelierSettingsCategory.aiService => AiServiceSettingsGroup(
         controller: widget.controller,
-        onOpenFullLegacySettings: widget.onOpenLegacyAdvancedSettings,
       ),
       AtelierSettingsCategory.companion => CompanionSettingsGroup(
         controller: widget.controller,
         onRelaunchOnboarding: widget.onRelaunchOnboarding,
-        onOpenAdvancedCompanion: widget.onOpenLegacyAdvancedSettings,
       ),
       AtelierSettingsCategory.voiceAndActivity => VoiceActivitySettingsGroup(
         controller: widget.controller,
-        onOpenAdvancedVoice: widget.onOpenLegacyAdvancedSettings,
         onOpenRuntimeLogs: widget.onOpenRuntimeLogs,
       ),
       AtelierSettingsCategory.syncAndData => SyncSettingsGroup(
@@ -273,22 +288,61 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
     );
 
     final categoryStrip = Expanded(
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final cat in AtelierSettingsCategory.values) ...[
-              ChoiceChip(
-                key: Key('settings_nav_${cat.name}'),
-                avatar: Icon(_categoryIcon(cat), size: 16),
-                label: Text(_categoryLabel(cat, lang)),
-                selected: _category == cat,
-                onSelected: (_) => setState(() => _category = cat),
+      child: Row(
+        children: [
+          for (final cat in AtelierSettingsCategory.values)
+            Expanded(
+              child: Tooltip(
+                message: _categoryLabel(cat, lang),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Material(
+                    color: _category == cat
+                        ? theme.colorScheme.primaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: Key('settings_nav_${cat.name}'),
+                      onTap: () => setState(() => _category = cat),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _categoryIcon(cat),
+                              size: 18,
+                              color: _category == cat
+                                  ? theme.colorScheme.onPrimaryContainer
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _categoryShortLabel(cat, lang),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: _category == cat
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: _category == cat
+                                    ? theme.colorScheme.onPrimaryContainer
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(width: 6),
-            ],
-          ],
-        ),
+            ),
+        ],
       ),
     );
 
@@ -304,14 +358,19 @@ class _AtelierSettingsPageState extends State<AtelierSettingsPage> {
                 child: _buildActiveGroup(),
               ),
             ),
-            // Thumb-friendly bottom navigation & back bar (mirrors handedness)
+            // Non-clipping bottom navigation & back bar (mirrors handedness)
             Container(
-              color: semantics.tonalCard,
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              decoration: BoxDecoration(
+                color: semantics.tonalCard,
+                border: Border(
+                  top: BorderSide(color: semantics.subtleDivider),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Row(
                 children: leftHanded
-                    ? [backPill, const SizedBox(width: 10), categoryStrip]
-                    : [categoryStrip, const SizedBox(width: 10), backPill],
+                    ? [backPill, const SizedBox(width: 6), categoryStrip]
+                    : [categoryStrip, const SizedBox(width: 6), backPill],
               ),
             ),
           ],

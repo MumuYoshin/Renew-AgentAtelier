@@ -103,14 +103,14 @@ const List<LlmEndpointPreset> kLlmEndpointPresets = [
     label: 'OpenAI',
     isGemini: false,
     baseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'gpt-5-mini',
   ),
   LlmEndpointPreset(
     id: 'gemini',
     label: 'Google Gemini',
     isGemini: true,
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.8-flash',
   ),
   LlmEndpointPreset(
     id: 'deepseek',
@@ -124,13 +124,13 @@ const List<LlmEndpointPreset> kLlmEndpointPresets = [
     label: 'OpenRouter',
     isGemini: false,
     baseUrl: 'https://openrouter.ai/api/v1',
-    defaultModel: 'google/gemini-2.5-flash',
+    defaultModel: 'google/gemini-3.8-flash',
   ),
   LlmEndpointPreset(
     id: 'ollama',
     label: 'Ollama (Local)',
     isGemini: false,
     baseUrl: 'http://localhost:11434/v1',
-    defaultModel: 'qwen2.5:7b',
+    defaultModel: 'qwen3:8b',
   ),
 ];

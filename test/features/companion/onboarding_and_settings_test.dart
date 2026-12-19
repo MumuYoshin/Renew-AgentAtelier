@@ -120,7 +120,12 @@ void main() {
       },
     );
 
-    testWidgets('renders mobile thumb-first settings layout', (tester) async {
+    testWidgets('renders mobile thumb-first settings layout without clipping all 5 categories', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       SharedPreferences.setMockInitialValues({});
       final controller = await AppController.load();
       addTearDown(controller.dispose);
@@ -144,6 +149,42 @@ void main() {
         find.byKey(const Key('settings_mobile_thumb_layout')),
         findsOneWidget,
       );
+      // Every category button must be fully within the 360px viewport and tappable.
+      for (final cat in AtelierSettingsCategory.values) {
+        final navFinder = find.byKey(Key('settings_nav_${cat.name}'));
+        expect(navFinder, findsOneWidget);
+        final rect = tester.getRect(navFinder);
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(360));
+      }
+      await tester.tap(find.byKey(const Key('settings_nav_syncAndData')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sync_pick_dir_row')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('Graphite theme produces neutral monochrome palette distinct from Ocean blue', () {
+      final oceanDark = buildAtelierM3ETheme(
+        accent: AppAccentTheme.ocean,
+        brightness: Brightness.dark,
+      );
+      final graphiteDark = buildAtelierM3ETheme(
+        accent: AppAccentTheme.graphite,
+        brightness: Brightness.dark,
+      );
+
+      expect(
+        graphiteDark.colorScheme.primaryContainer,
+        isNot(equals(oceanDark.colorScheme.primaryContainer)),
+      );
+      final gPrimary = graphiteDark.colorScheme.primary;
+      final channelSpread = [
+        (gPrimary.r - gPrimary.g).abs(),
+        (gPrimary.g - gPrimary.b).abs(),
+        (gPrimary.r - gPrimary.b).abs(),
+      ].reduce((a, b) => a > b ? a : b);
+      // Graphite primary should stay near-neutral (low chroma spread).
+      expect(channelSpread, lessThan(0.08));
     });
   });
 }

@@ -1,11 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../src/ai_services.dart';
 import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
+import '../../../src/conversation_collections_page.dart';
+import '../../../src/conversation_history_page.dart';
+import '../../../src/service_api_backup.dart';
+import '../../../src/settings_detail_page.dart';
 import '../../sync/sync.dart';
 import '../widgets/preferences_widgets.dart';
 
@@ -23,6 +29,7 @@ class SyncSettingsGroup extends StatefulWidget {
     this.onPickSyncDirectory,
     this.onPickExportZipPath,
     this.onPickImportZipPath,
+    this.onOpenLocalDataManagement,
   });
 
   final AppController controller;
@@ -31,6 +38,7 @@ class SyncSettingsGroup extends StatefulWidget {
   final Future<String?> Function()? onPickSyncDirectory;
   final Future<String?> Function()? onPickExportZipPath;
   final Future<String?> Function()? onPickImportZipPath;
+  final VoidCallback? onOpenLocalDataManagement;
 
   @override
   State<SyncSettingsGroup> createState() => _SyncSettingsGroupState();
@@ -323,6 +331,122 @@ class _SyncSettingsGroupState extends State<SyncSettingsGroup> {
     return '$statusLabel · $dir';
   }
 
+  Future<void> _exportJsonBackup() async {
+    final lang = widget.controller.interfaceLanguage;
+    final includeKeys = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(lang.text('匯出本地資料 JSON', 'Export Local Data', 'ローカルデータを書き出し')),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Text(
+              lang.text(
+                '是否一併匯出 API 金鑰？包含金鑰的 JSON 為明文，請妥善保管。',
+                'Include API keys in plain text JSON?',
+                'API キーを平文 JSON に含めますか？',
+              ),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(lang.text('不包含 API 金鑰', 'Without API keys', '含めない')),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(lang.text('包含 API 金鑰', 'Include API keys', '含める')),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(lang.text('取消', 'Cancel', 'キャンセル')),
+          ),
+        ],
+      ),
+    );
+    if (includeKeys == null || !mounted) return;
+    final data = widget.controller.exportData(includeAttachmentThumbnails: true);
+    if (includeKeys) {
+      data[ServiceApiBackup.field] = await ServiceApiBackup.capture(
+        const SecretStore(),
+      );
+    }
+    final bytes = Uint8List.fromList(
+      utf8.encode(const JsonEncoder.withIndent('  ').convert(data)),
+    );
+    final saved = await FilePicker.saveFile(
+      fileName: 'renew-atelier-backup-${DateTime.now().millisecondsSinceEpoch}.json',
+      bytes: bytes,
+      mimeType: 'application/json',
+    );
+    if (!mounted || saved == null) return;
+    setState(() {
+      _statusMessage = lang.text('已匯出本地 JSON 備份', 'Local JSON backup exported.', 'JSON バックアップを書き出しました。');
+    });
+  }
+
+  Future<void> _importJsonBackup() async {
+    final lang = widget.controller.interfaceLanguage;
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    if (file == null || !mounted) return;
+    final decoded = jsonDecode(utf8.decode(await file.readAsBytes()));
+    if (decoded is! Map<String, dynamic>) {
+      setState(() {
+        _statusMessage = lang.text('備份檔案格式無效', 'Invalid backup JSON.', '無効な JSON です。');
+      });
+      return;
+    }
+    await widget.controller.importData(decoded);
+    final backupKeys = ServiceApiBackup.parse(decoded[ServiceApiBackup.field]);
+    if (backupKeys != null) {
+      await backupKeys.restore(const SecretStore());
+    }
+    if (!mounted) return;
+    setState(() {
+      _statusMessage = lang.text('已還原本地 JSON 備份', 'Local JSON backup restored.', 'JSON バックアップを復元しました。');
+    });
+  }
+
+  Future<void> _confirmClearHistory() async {
+    final lang = widget.controller.interfaceLanguage;
+    final clearMemory = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(lang.text('清除聊天紀錄？', 'Clear Chat History?', '会話履歴を消去しますか？')),
+        content: Text(
+          lang.text(
+            '是否同時清除長期記憶與目前角色狀態？此操作無法復原。',
+            'Also delete long-term memory and reset current status? This cannot be undone.',
+            '長期記憶と現在の状態も削除しますか？元に戻せません。',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(lang.text('取消', 'Cancel', 'キャンセル')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(lang.text('保留長期記憶', 'Keep memory', '記憶を残す')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(lang.text('一併清除', 'Clear all', 'すべて消去')),
+          ),
+        ],
+      ),
+    );
+    if (clearMemory == null || !mounted) return;
+    widget.controller.clearChatHistory(clearLongTermMemory: clearMemory);
+    setState(() {
+      _statusMessage = clearMemory
+          ? lang.text('已清除聊天紀錄與長期記憶', 'History and memory cleared.', '履歴と記憶を消去しました。')
+          : lang.text('已清除聊天紀錄（保留長期記憶）', 'History cleared (memory kept).', '履歴を消去しました（記憶は保持）。');
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = widget.controller.interfaceLanguage;
@@ -412,27 +536,46 @@ class _SyncSettingsGroupState extends State<SyncSettingsGroup> {
         ),
         const SizedBox(height: 16),
         PreferencesGroup(
-          title: lang.text('情境主動陪伴與進階選項', 'Proactive Companion & Options', '能動コンパニオンと詳細'),
+          title: lang.text('記憶與本地資料', 'Memory & Local Data', '記憶とローカルデータ'),
           children: [
             PreferencesSwitchRow(
-              key: const Key('proactive_companion_switch'),
-              leading: const Icon(Icons.wb_twilight_rounded),
-              title: lang.text('情境主動陪伴', 'Contextual Proactive Companion', '時間帯アンビエント＆声かけ'),
+              leading: const Icon(Icons.psychology_alt_outlined),
+              title: lang.text('自動長期記憶', 'Long-Term Memory', '長期記憶'),
               subtitle: lang.text(
-                '依時段柔和過渡舞台光影，並在久違回來時主動問候',
-                'Soft time-of-day stage lighting and warm return greetings.',
-                '時間帯に応じた光演出と、久しぶりの挨拶を有効にします。',
+                '每 4 輪整理最近記憶，累計 8 條歸納長期記憶',
+                'Auto-consolidates recent events into long-term memory.',
+                '4 ターンごとに最近の記憶を生成し、長期記憶へ整理します。',
               ),
-              value: widget.controller.proactiveCompanionEnabled,
-              onChanged: widget.controller.setProactiveCompanionEnabled,
+              value: widget.controller.longTermMemoryEnabled,
+              onChanged: widget.controller.setLongTermMemoryEnabled,
+            ),
+            PreferencesRow(
+              leading: const Icon(Icons.history_outlined),
+              title: lang.text('歷史對話瀏覽與搜尋', 'Conversation History', '会話履歴'),
+              onTap: () => pushSettingsPage<void>(
+                context: context,
+                controller: widget.controller,
+                builder: (_) =>
+                    ConversationHistoryPage(controller: widget.controller),
+              ),
+            ),
+            PreferencesRow(
+              leading: const Icon(Icons.collections_bookmark_outlined),
+              title: lang.text('語音與文字收藏', 'Voice & Text Collections', 'お気に入り'),
+              onTap: () => pushSettingsPage<void>(
+                context: context,
+                controller: widget.controller,
+                builder: (_) =>
+                    ConversationCollectionsPage(controller: widget.controller),
+              ),
             ),
             PreferencesExpandableRow(
               leading: const Icon(Icons.tune_rounded),
-              title: lang.text('進階同步選項', 'Advanced Sync Options', '詳細な同期設定'),
+              title: lang.text('JSON 備份與資料維護', 'JSON Backup & Maintenance', 'JSON バックアップと整理'),
               subtitle: lang.text(
-                '決定是否一併同步生圖相簿檔案',
-                'Choose whether to include generated gallery images.',
-                '生成ギャラリー画像を同期対象に含めるか設定します。',
+                '單檔備份還原、包含生圖開關與清除紀錄',
+                'Single-file backup, image sync option & clear history.',
+                '単一 JSON 备份・画像同期設定・履歴消去',
               ),
               children: [
                 PreferencesSwitchRow(
@@ -450,7 +593,40 @@ class _SyncSettingsGroupState extends State<SyncSettingsGroup> {
                   value: widget.controller.syncIncludeGeneratedImages,
                   onChanged: widget.controller.setSyncIncludeGeneratedImages,
                 ),
+                PreferencesRow(
+                  leading: const Icon(Icons.file_upload_outlined),
+                  title: lang.text('匯出本地 JSON 備份', 'Export JSON Backup', 'JSON を書き出し'),
+                  onTap: _busy ? null : _exportJsonBackup,
+                ),
+                PreferencesRow(
+                  leading: const Icon(Icons.file_download_outlined),
+                  title: lang.text('匯入本地 JSON 備份', 'Import JSON Backup', 'JSON を読み込み'),
+                  onTap: _busy ? null : _importJsonBackup,
+                ),
+                PreferencesRow(
+                  leading: const Icon(Icons.delete_outline_rounded),
+                  title: lang.text('清除聊天紀錄', 'Clear Chat History', '会話履歴を消去'),
+                  onTap: _busy ? null : _confirmClearHistory,
+                ),
               ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PreferencesGroup(
+          title: lang.text('情境主動陪伴', 'Proactive Companion', '能動コンパニオン'),
+          children: [
+            PreferencesSwitchRow(
+              key: const Key('proactive_companion_switch'),
+              leading: const Icon(Icons.wb_twilight_rounded),
+              title: lang.text('情境主動陪伴', 'Contextual Proactive Companion', '時間帯アンビエント＆声かけ'),
+              subtitle: lang.text(
+                '依時段柔和過渡舞台光影，並在久違回來時主動問候',
+                'Soft time-of-day stage lighting and warm return greetings.',
+                '時間帯に応じた光演出と、久しぶりの挨拶を有効にします。',
+              ),
+              value: widget.controller.proactiveCompanionEnabled,
+              onChanged: widget.controller.setProactiveCompanionEnabled,
             ),
           ],
         ),

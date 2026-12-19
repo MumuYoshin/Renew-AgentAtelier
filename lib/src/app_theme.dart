@@ -28,7 +28,7 @@ extension AppAccentThemeData on AppAccentTheme {
     AppAccentTheme.lavender => const Color(0xFF79549E),
     AppAccentTheme.rose => const Color(0xFFAD4A70),
     AppAccentTheme.champagne => const Color(0xFF84651E),
-    AppAccentTheme.graphite => const Color(0xFF59636D),
+    AppAccentTheme.graphite => const Color(0xFF686B70),
   };
 }
 

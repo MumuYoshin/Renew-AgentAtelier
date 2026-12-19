@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'spine36_player.dart';
 
@@ -9,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:spine_flutter/spine_flutter.dart' hide Color;
 
+import '../features/stage/services/local_image_sprite_store.dart';
 import 'app_localization.dart';
 import 'app_controller.dart';
 import 'character_appearance.dart';
@@ -453,18 +455,63 @@ class _SkinImportControlsState extends State<SkinImportControls> {
     if (mounted) widget.onTextureChanged(appearance);
   }
 
+  Future<void> _importImageSprite() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'webp', 'jpg', 'jpeg'],
+    );
+    if (result.isEmpty || !mounted) return;
+    final selected = result.single;
+    Directory? tempDir;
+    try {
+      File imageFile;
+      final path = selected.path;
+      if (path != null && path.trim().isNotEmpty && await File(path).exists()) {
+        imageFile = File(path);
+      } else {
+        final bytes = await selected.readAsBytes();
+        tempDir = await Directory.systemTemp.createTemp('atelier_sprite_');
+        final fileName = selected.name.trim().isEmpty
+            ? 'portrait.png'
+            : selected.name.trim();
+        imageFile = File('${tempDir.path}${Platform.pathSeparator}$fileName');
+        await imageFile.writeAsBytes(bytes, flush: true);
+      }
+      final pack = await LocalImageSpriteStore.instance.importSingleImage(
+        imageFile: imageFile,
+        characterId: widget.characterId,
+      );
+      registerLocalSkinAppearances();
+      if (mounted) {
+        widget.onImported(
+          characterAppearanceById(pack.id, characterId: widget.characterId),
+        );
+      }
+    } finally {
+      if (tempDir != null && await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    }
+  }
+
   Widget _action({
     required Key key,
     required String label,
-    required VoidCallback onTap,
+    String? subtitle,
+    IconData icon = Icons.add_rounded,
+    required VoidCallback? onTap,
   }) {
-    final color = Theme.of(context).colorScheme.onSurface;
+    final disabled = _busy || onTap == null;
+    final color = disabled
+        ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38)
+        : Theme.of(context).colorScheme.onSurface;
     return Semantics(
       button: true,
+      enabled: !disabled,
       label: label,
       child: InkWell(
         key: key,
-        onTap: _busy ? null : onTap,
+        onTap: disabled ? null : onTap,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact =
@@ -475,13 +522,13 @@ class _SkinImportControlsState extends State<SkinImportControls> {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: SizedBox(
-                    width: (constraints.maxWidth - 12).clamp(1.0, 260.0),
+                    width: (constraints.maxWidth - 12).clamp(1.0, 280.0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          Icons.add_rounded,
-                          size: compact ? 40 : 64,
+                          icon,
+                          size: compact ? 32 : 48,
                           color: color,
                         ),
                         const SizedBox(height: 4),
@@ -491,10 +538,22 @@ class _SkinImportControlsState extends State<SkinImportControls> {
                           maxLines: 2,
                           style: TextStyle(
                             color: color,
-                            fontSize: compact ? 13 : 16,
+                            fontSize: compact ? 13 : 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: TextStyle(
+                              color: color.withValues(alpha: 0.72),
+                              fontSize: compact ? 11 : 12,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -508,46 +567,91 @@ class _SkinImportControlsState extends State<SkinImportControls> {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Column(
-        children: [
-          Expanded(
-            child: _action(
-              key: const ValueKey('import-outfit-zip'),
-              label: t(
-                '导入模型 / 场景 ZIP',
-                'Import model / scene ZIP',
-                'モデル・背景 ZIP',
+  Widget build(BuildContext context) {
+    final hasImportedSpine = widget.appearances.any(
+      (appearance) => appearance.hasImportedSpine,
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Column(
+          children: [
+            Expanded(
+              child: _action(
+                key: const ValueKey('import-image-sprite'),
+                icon: Icons.image_outlined,
+                label: t(
+                  '導入圖片立繪 (PNG / WebP / JPG)',
+                  'Import image sprite (PNG / WebP / JPG)',
+                  '立ち絵画像を読み込む (PNG / WebP / JPG)',
+                ),
+                subtitle: t(
+                  '單張立繪即可直接對話，無需 Spine 模型',
+                  'Chat immediately with a single portrait image',
+                  '1枚の立ち絵からすぐ会話できます',
+                ),
+                onTap: () => _run(_importImageSprite),
               ),
-              onTap: () => _run(_importZip),
             ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: _action(
-              key: const ValueKey('import-outfit-texture'),
-              label: t('导入贴图', 'Import texture', 'テクスチャを読み込む'),
-              onTap: () => _run(_importTexture),
+            const Divider(height: 1),
+            Expanded(
+              child: _action(
+                key: const ValueKey('import-outfit-zip'),
+                icon: Icons.folder_zip_outlined,
+                label: t(
+                  '導入模型 / 場景 ZIP',
+                  'Import model / scene ZIP',
+                  'モデル・背景 ZIP',
+                ),
+                subtitle: t(
+                  '支援 Spine、Live2D、VRM 與資料遷移包',
+                  'Spine, Live2D, VRM & migration packages',
+                  'Spine・Live2D・VRM パッケージに対応',
+                ),
+                onTap: () => _run(_importZip),
+              ),
             ),
-          ),
-        ],
-      ),
-      if (_busy) const Center(child: CircularProgressIndicator()),
-      if (_error != null)
-        Positioned(
-          left: 12,
-          right: 12,
-          bottom: 6,
-          child: Text(
-            _error!,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.orangeAccent, fontSize: 12),
-          ),
+            const Divider(height: 1),
+            Expanded(
+              child: _action(
+                key: const ValueKey('import-outfit-texture'),
+                icon: Icons.texture_rounded,
+                label: t(
+                  '替換 Spine 貼圖',
+                  'Replace Spine texture',
+                  'Spine テクスチャを差し替え',
+                ),
+                subtitle: hasImportedSpine
+                    ? t(
+                        '為已導入的 Spine 模型替換 PNG 貼圖',
+                        'Replace PNG atlas for an imported Spine model',
+                        '導入済み Spine モデルの PNG を差し替えます',
+                      )
+                    : t(
+                        '需先導入 Spine 模型後才能替換貼圖',
+                        'Import a Spine model first to replace textures',
+                        '先に Spine モデルを読み込む必要があります',
+                      ),
+                onTap: hasImportedSpine ? () => _run(_importTexture) : null,
+              ),
+            ),
+          ],
         ),
-    ],
-  );
+        if (_busy) const Center(child: CircularProgressIndicator()),
+        if (_error != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 6,
+            child: Text(
+              _error!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.orangeAccent, fontSize: 12),
+            ),
+          ),
+      ],
+    );
+  }
 }

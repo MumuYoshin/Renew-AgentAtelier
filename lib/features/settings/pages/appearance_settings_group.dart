@@ -153,9 +153,9 @@ class AppearanceSettingsGroup extends StatelessWidget {
               leading: const Icon(Icons.tune_rounded),
               title: lang.text('進階顯示微調', 'Advanced Display', '詳細表示設定'),
               subtitle: lang.text(
-                '台詞字級、玻璃質感、視線追蹤、幀率與輸入行為',
-                'Font scale, glass tint, gaze, frame rate & input.',
-                '字幕サイズ・ガラス・視線・フレームレートなど',
+                '台詞字級、視線追蹤、幀率與輸入行為',
+                'Font scale, gaze, frame rate & input.',
+                '字幕サイズ・視線・フレームレートなど',
               ),
               children: [
                 Padding(
@@ -185,17 +185,6 @@ class AppearanceSettingsGroup extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                PreferencesSwitchRow(
-                  leading: const Icon(Icons.blur_on_rounded),
-                  title: lang.text('液態玻璃對話質感', 'Liquid Glass UI', 'リキッドグラス UI'),
-                  subtitle: lang.text(
-                    '關閉可降低模糊運算與耗電',
-                    'Disable to reduce blur overhead and battery use.',
-                    'オフにすると描画負荷と消費電力を抑えます。',
-                  ),
-                  value: controller.liquidGlassChatUi,
-                  onChanged: controller.setLiquidGlassChatUi,
                 ),
                 PreferencesSwitchRow(
                   leading: const Icon(Icons.visibility_outlined),
@@ -286,25 +275,19 @@ class AppearanceSettingsGroup extends StatelessWidget {
             ),
             PreferencesExpandableRow(
               leading: const Icon(Icons.schedule_outlined),
-              title: lang.text('場景時鐘與多語輸出', 'Scene Clock & Languages', '時間と出力言語'),
+              title: lang.text('日夜場景與多語輸出', 'Scene Lighting & Languages', '背景と出力言語'),
               subtitle: lang.text(
-                '劇情時鐘、自動日夜切換與旁白／回覆語言',
-                'Story clock, day/night switch, narrator & reply languages.',
-                '物語時計・昼夜切替・ナレーション／返答言語',
+                '依設備時間自動切換日夜場景、旁白與回覆語言',
+                'Device-time day/night lighting, narrator & reply languages.',
+                '端末時刻の昼夜切替・ナレーション／返答言語',
               ),
               children: [
                 PreferencesSwitchRow(
-                  leading: const Icon(Icons.hourglass_bottom_rounded),
-                  title: lang.text('啟用劇情時鐘', 'Story Clock', '物語時計'),
-                  value: controller.storyClockEnabled,
-                  onChanged: controller.setStoryClockEnabled,
-                ),
-                PreferencesSwitchRow(
                   leading: const Icon(Icons.wb_twilight_rounded),
                   title: lang.text(
-                    '依時間自動切換日夜場景',
-                    'Follow Time of Day',
-                    '時刻に合わせて背景を切替',
+                    '依設備時間自動切換日夜場景',
+                    'Follow Device Time of Day',
+                    '端末時刻に合わせて背景を切替',
                   ),
                   value: controller.automaticSceneTime,
                   onChanged: controller.setAutomaticSceneTime,

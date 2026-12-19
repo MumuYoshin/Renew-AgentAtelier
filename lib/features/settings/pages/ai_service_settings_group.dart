@@ -415,7 +415,7 @@ class _AiServiceSettingsGroupState extends State<AiServiceSettingsGroup> {
                         initialConfig: controller.imageGeneration,
                         initialApiKey: apiKey,
                         language: lang,
-                        liquidGlass: controller.liquidGlassChatUi,
+                        liquidGlass: false,
                         onSave: (config, key) async {
                           controller.configureImageGeneration(config);
                           await const SecretStore()

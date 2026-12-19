@@ -212,9 +212,9 @@ class CompanionSettingsGroup extends StatelessWidget {
                 '詳細性格・ワールドブック',
               ),
               subtitle: lang.text(
-                '人格雷達圖、提示詞、世界觀注入與 NPC 互動頻率',
-                'Personality radar, prompts, worldbook & NPC frequency.',
-                '性格レーダー・プロンプト・NPC 頻度',
+                '人格雷達圖、人物設定提示詞與世界觀注入',
+                'Personality radar, character prompts & worldbook.',
+                '性格レーダー・プロンプト・ワールドブック',
               ),
               children: [
                 PreferencesRow(
@@ -275,38 +275,6 @@ class CompanionSettingsGroup extends StatelessWidget {
                       controller: controller,
                       world: true,
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            lang.text('NPC 互動頻率', 'NPC Frequency', 'NPC 会話頻度'),
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                          const Spacer(),
-                          Text(
-                            controller.npcInteractionFrequency.label(lang),
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Slider(
-                        value: controller.npcInteractionFrequency.index.toDouble(),
-                        min: 0,
-                        max: (NpcInteractionFrequency.values.length - 1).toDouble(),
-                        divisions: NpcInteractionFrequency.values.length - 1,
-                        onChanged: (value) => controller.setNpcInteractionFrequency(
-                          NpcInteractionFrequency.values[value.round()],
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],

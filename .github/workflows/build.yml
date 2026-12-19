@@ -43,6 +43,14 @@ jobs:
           curl -fsSL "https://pub.dev/api/archives/spine_flutter-4.2.36.tar.gz" -o /tmp/spine_flutter-4.2.36.tar.gz
           tar -xzf /tmp/spine_flutter-4.2.36.tar.gz -C packages/spine_flutter
           python3 tool/apply_spine_face_deform_patch.py
+          python3 - <<'PY'
+          import pathlib, re
+          gradle = pathlib.Path("packages/spine_flutter/android/build.gradle")
+          text = gradle.read_text(encoding="utf-8")
+          text = re.sub(r"compileSdkVersion\s+\d+", "compileSdk 37", text)
+          text = re.sub(r'ndkVersion\s+"[^"]+"', 'ndkVersion "28.2.13676358"', text)
+          gradle.write_text(text, encoding="utf-8")
+          PY
 
       - name: Prepare verified Live2D Cubism Core (Android)
         shell: bash

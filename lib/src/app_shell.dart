@@ -369,7 +369,7 @@ class _AppShellState extends State<AppShell>
       AppDestination.runtimeLogs => RuntimeLogScreen(
         key: _runtimeLogsKey,
         language: widget.controller.interfaceLanguage,
-        liquidGlass: widget.controller.liquidGlassChatUi,
+        liquidGlass: false,
         onMenuPressed: _openMenu,
       ),
       AppDestination.settings => AtelierSettingsPage(
@@ -385,7 +385,7 @@ class _AppShellState extends State<AppShell>
                 builder: (_) => UpdateCenterPage(
                   runtime: _updates!,
                   language: widget.controller.interfaceLanguage,
-                  liquidGlass: widget.controller.liquidGlassChatUi,
+                  liquidGlass: false,
                 ),
               ),
       ),

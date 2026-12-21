@@ -18,6 +18,7 @@ import 'src/android_companion_runtime.dart';
 import 'src/companion_notification_permission.dart';
 import 'src/local_skin_store.dart';
 import 'src/local_live2d_store.dart';
+import 'src/local_vrm_store.dart';
 import 'src/local_scene_store.dart';
 import 'src/character_appearance.dart';
 import 'src/character_loading_indicator.dart';
@@ -148,6 +149,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       controller.startColdLaunchGreeting();
       await LocalSkinStore.instance.initialize();
       await LocalLive2dStore.instance.initialize();
+      await LocalVrmStore.instance.initialize();
       await LocalSceneStore.instance.initialize();
       registerLocalSkinAppearances();
       if (mounted) {

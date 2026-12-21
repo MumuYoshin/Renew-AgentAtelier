@@ -9,6 +9,7 @@ import 'character_idle_behavior.dart';
 import 'protected_character_assets.dart';
 import 'local_skin_store.dart';
 import 'local_live2d_store.dart';
+import 'local_vrm_store.dart';
 
 class CharacterAppearance {
   const CharacterAppearance({
@@ -26,6 +27,9 @@ class CharacterAppearance {
     this.live2dModelFileName,
     this.live2dManifestFileName,
     this.imageSpriteDirectory,
+    this.vrmModelDirectory,
+    this.vrmModelFileName,
+    this.vrmManifestFileName,
     this.skeletonExtension = 'skel',
     this.spineVersion = '4.2',
     this.rigProfile = 'ryza',
@@ -46,15 +50,20 @@ class CharacterAppearance {
   final String? live2dModelFileName;
   final String? live2dManifestFileName;
   final String? imageSpriteDirectory;
+  final String? vrmModelDirectory;
+  final String? vrmModelFileName;
+  final String? vrmManifestFileName;
   final String skeletonExtension;
   final String spineVersion;
   final String rigProfile;
   final String? posture;
   bool get isLive2d => live2dModelDirectory != null;
   bool get isImageSprite => imageSpriteDirectory != null;
+  bool get isVrm => vrmModelDirectory != null;
   bool get hasImportedSpine =>
       !isLive2d &&
       !isImageSprite &&
+      !isVrm &&
       LocalSkinStore.instance.containsPackage(
         assetName,
         characterId: characterId,
@@ -295,6 +304,32 @@ void registerLocalSkinAppearances() {
       ),
     );
   }
+  for (final model in LocalVrmStore.instance.models) {
+    if (characterAppearances.any(
+      (appearance) =>
+          appearance.id == model.id &&
+          appearance.characterId == model.characterId,
+    )) {
+      continue;
+    }
+    characterAppearances.add(
+      CharacterAppearance(
+        id: model.id,
+        characterId: model.characterId,
+        label: model.label,
+        description: '本地导入 VRM 3D 模型',
+        promptDescription: '当前使用用户导入的 VRM 3D 模型，未提供具体外观描述，不猜测外观细节。',
+        assetName: model.id,
+        animated: true,
+        idleAnimations: const [],
+        hasPreview: false,
+        vrmModelDirectory: model.directory,
+        vrmModelFileName: model.modelFileName,
+        vrmManifestFileName: model.manifestFileName,
+        rigProfile: 'vrm',
+      ),
+    );
+  }
 }
 
 List<String> _storedIdleAnimations(String? source) {
@@ -322,6 +357,7 @@ List<CharacterAppearance> importedCharacterAppearances(String characterId) =>
               appearance.characterId == characterId &&
               (appearance.isImageSprite ||
                   appearance.isLive2d ||
+                  appearance.isVrm ||
                   appearance.hasImportedSpine),
         )
         .toList();
@@ -332,6 +368,7 @@ List<CharacterAppearance> importedModelAppearances() => characterAppearances
       (appearance) =>
           appearance.isImageSprite ||
           appearance.isLive2d ||
+          appearance.isVrm ||
           appearance.hasImportedSpine,
     )
     .toList();

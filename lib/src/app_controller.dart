@@ -214,6 +214,8 @@ class AppController extends ChangeNotifier {
       displayName: isCustomModelScope ? activeModelDisplayName : null,
       renderMode: appearance?.isImageSprite == true
           ? CharacterRenderMode.imageSprite
+          : appearance?.isVrm == true
+          ? CharacterRenderMode.vrm
           : appearance?.isLive2d == true
           ? CharacterRenderMode.live2d
           : appearance?.hasImportedSpine == true
@@ -1200,7 +1202,10 @@ class AppController extends ChangeNotifier {
   CharacterAppearance? _importedAppearance(String id) {
     for (final appearance in characterAppearances) {
       if (appearance.id == id &&
-          (appearance.isLive2d || appearance.hasImportedSpine)) {
+          (appearance.isImageSprite ||
+              appearance.isLive2d ||
+              appearance.isVrm ||
+              appearance.hasImportedSpine)) {
         return appearance;
       }
     }

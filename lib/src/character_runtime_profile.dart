@@ -6,7 +6,13 @@ import 'world_prompt_defaults.dart';
 /// Profile defaults describe the fallback presentation and control template.
 /// The actual renderer and readiness come from the user's imported appearance.
 /// `protectedSpine` is a legacy template name; it does not load bundled models.
-enum CharacterRenderMode { protectedSpine, live2d, imageSprite, staticPortrait }
+enum CharacterRenderMode {
+  protectedSpine,
+  live2d,
+  imageSprite,
+  vrm,
+  staticPortrait,
+}
 
 /// Runtime-owned configuration for the selectable conversation character.
 ///

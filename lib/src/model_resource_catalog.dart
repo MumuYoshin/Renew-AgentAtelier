@@ -10,6 +10,7 @@ import 'live2d_model_descriptor.dart';
 import 'protected_character_assets.dart';
 import 'spine_control_templates.dart';
 import 'spine36_player.dart';
+import 'vrm_model_descriptor.dart';
 
 enum ModelResourceFormat { spine, live2d, vrm }
 
@@ -802,19 +803,54 @@ ModelResourceCatalog _inspectVrm(
     }
   }
 
+  final mappingAnimations = <String, Object?>{};
+  final usedAnimIds = <String>{};
+  final vrmaPaths =
+      archive.files.keys
+          .where((path) => path.toLowerCase().endsWith('.vrma'))
+          .toList()
+        ..sort();
+  for (final vrmaPath in vrmaPaths) {
+    final fileName = vrmaPath.split('/').last;
+    final stem = fileName.replaceFirst(RegExp(r'\.vrma$', caseSensitive: false), '');
+    if (stem.trim().isEmpty) continue;
+    var id = 'animation:$stem';
+    var suffix = 2;
+    while (!usedAnimIds.add(id)) {
+      id = 'animation:${stem}_$suffix';
+      suffix += 1;
+    }
+    resources.add(
+      ModelResource(
+        id: id,
+        kind: ModelResourceKinds.animation,
+        name: stem,
+        native: {
+          'animation': stem,
+          'vrmaPath': vrmaPath,
+          'extension': 'VRMC_vrm_animation',
+        },
+      ),
+    );
+    mappingAnimations[stem] = id;
+  }
+
   return ModelResourceCatalog(
     format: ModelResourceFormat.vrm,
     sourceFingerprint: fingerprint,
     runtimeVersion: version,
     entryFile: entryFile,
     resources: resources,
-    runtimeSupported: false,
-    compatibilityIssues: const [
-      'VRM metadata is available for mapping, but this app has no VRM renderer yet.',
-    ],
+    runtimeSupported: vrmPlayerAvailable,
+    compatibilityIssues: vrmPlayerAvailable
+        ? const []
+        : const [
+            'VRM metadata is available for mapping, but VRM playback currently requires Android.',
+          ],
     existingMapping: {
       if (mappingBones.isNotEmpty) 'humanoid': mappingBones,
       if (mappingExpressions.isNotEmpty) 'expressions': mappingExpressions,
+      if (mappingAnimations.isNotEmpty) 'animations': mappingAnimations,
     },
   );
 }
@@ -1020,7 +1056,16 @@ bool _allowedModelFile(String path, ModelResourceFormat format) {
       '.wav',
       '.mp3',
     ].any(lower.endsWith),
-    ModelResourceFormat.vrm => lower.endsWith('.vrm') || lower.endsWith('.glb'),
+    ModelResourceFormat.vrm => const [
+      '.vrm',
+      '.glb',
+      '.vrma',
+      '.png',
+      '.jpg',
+      '.jpeg',
+      '.webp',
+      '.json',
+    ].any(lower.endsWith),
   };
 }
 

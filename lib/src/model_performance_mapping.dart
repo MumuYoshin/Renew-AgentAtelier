@@ -430,6 +430,173 @@ class ModelPerformanceMapping {
     };
   }
 
+  /// Generates a deterministic, LLM-free baseline mapping for standard VRM
+  /// 0.x / 1.0 expressions and any bundled `.vrma` animation files.
+  factory ModelPerformanceMapping.defaultForVrm(ModelResourceCatalog catalog) {
+    if (catalog.format != ModelResourceFormat.vrm) {
+      throw StateError('defaultForVrm requires a VRM resource catalog.');
+    }
+    final exprByLower = <String, ModelResource>{};
+    final animResources = <ModelResource>[];
+    for (final resource in catalog.resources) {
+      if (resource.kind == ModelResourceKinds.expression) {
+        final nativeName =
+            (resource.native['name'] as String?)?.trim() ?? resource.name;
+        exprByLower.putIfAbsent(nativeName.toLowerCase(), () => resource);
+        exprByLower.putIfAbsent(resource.name.toLowerCase(), () => resource);
+      } else if (resource.kind == ModelResourceKinds.animation) {
+        animResources.add(resource);
+      }
+    }
+
+    ModelResource? pickExpr(List<String> candidates) {
+      for (final name in candidates) {
+        final hit = exprByLower[name.toLowerCase()];
+        if (hit != null) return hit;
+      }
+      return null;
+    }
+
+    final expressions = <String, ModelPerformanceBinding>{};
+    const expressionRules = <String, List<String>>{
+      'neutral': ['neutral'],
+      'happy': ['happy', 'joy', 'smile', 'fun'],
+      'laughing': ['happy', 'fun', 'joy', 'laugh'],
+      'angry': ['angry', 'mad'],
+      'sad': ['sad', 'sorrow'],
+      'crying': ['sad', 'sorrow', 'cry'],
+      'shy': ['blush', 'shy', 'relaxed', 'fun'],
+      'tease': ['surprised', 'wink', 'fun', 'happy'],
+      'cuddle': ['relaxed', 'happy', 'joy'],
+    };
+    for (final entry in expressionRules.entries) {
+      final hit = pickExpr(entry.value);
+      if (hit == null) continue;
+      expressions[entry.key] = ModelPerformanceBinding(
+        target: hit.id,
+        description: 'VRM 标准表情 ${hit.name}',
+        confidence: 0.9,
+        evidence: 'VRM expression preset "${hit.name}"',
+      );
+    }
+
+    String? idleId;
+    final actions = <String, ModelPerformanceBinding>{};
+    for (final anim in animResources) {
+      final lower = anim.name.toLowerCase();
+      if (idleId == null && lower.contains('idle')) {
+        idleId = anim.id;
+        continue;
+      }
+      final semantic = lower
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+          .replaceAll(RegExp(r'^_+|_+$'), '');
+      if (semantic.isEmpty ||
+          semantic == 'none' ||
+          !RegExp(r'^[a-z][a-z0-9_]{0,47}$').hasMatch(semantic)) {
+        continue;
+      }
+      actions.putIfAbsent(
+        semantic,
+        () => ModelPerformanceBinding(
+          target: anim.id,
+          description: 'VRMA 动作 ${anim.name}',
+          confidence: 0.85,
+          evidence: 'VRMA file "${anim.native['vrmaPath'] ?? anim.name}"',
+        ),
+      );
+    }
+
+    final baseLabel = catalog.entryFile
+        .split('/')
+        .last
+        .replaceFirst(RegExp(r'\.(vrm|glb)$', caseSensitive: false), '')
+        .trim();
+    final notes = <String>[
+      '已按 ${catalog.runtimeVersion} 标准自动生成默认映射；无 VRMA 时将使用程序化待机呼吸、眨眼与物理摆动。',
+      if (animResources.isNotEmpty)
+        '检测到 ${animResources.length} 个 VRMA 动作文件。',
+    ];
+
+    return ModelPerformanceMapping(
+      sourceFingerprint: catalog.sourceFingerprint,
+      format: ModelResourceFormat.vrm,
+      label: baseLabel.isEmpty ? 'VRM 角色' : baseLabel,
+      idle: idleId,
+      actions: actions,
+      expressions: expressions,
+      parameters: const {},
+      notes: notes,
+    );
+  }
+
+  Map<String, Object?> toVrmManifest(ModelResourceCatalog catalog) {
+    _checkCatalog(catalog, expected: ModelResourceFormat.vrm);
+    final exprByLower = <String, String>{};
+    for (final resource in catalog.resources) {
+      if (resource.kind == ModelResourceKinds.expression) {
+        final nativeName =
+            (resource.native['name'] as String?)?.trim() ?? resource.name;
+        exprByLower.putIfAbsent(nativeName.toLowerCase(), () => nativeName);
+      }
+    }
+    String? findPreset(List<String> keys) {
+      for (final key in keys) {
+        final hit = exprByLower[key.toLowerCase()];
+        if (hit != null) return hit;
+      }
+      return null;
+    }
+
+    final lipSync = <String, String>{};
+    for (final vowel in const <String, List<String>>{
+      'aa': ['aa', 'a'],
+      'ih': ['ih', 'i'],
+      'ou': ['ou', 'u'],
+      'ee': ['ee', 'e'],
+      'oh': ['oh', 'o'],
+    }.entries) {
+      final hit = findPreset(vowel.value);
+      if (hit != null) lipSync[vowel.key] = hit;
+    }
+    final blink = findPreset(const ['blink', 'blinkLeft']);
+
+    String? vrmaPathFor(String resourceId) {
+      final resource = _resource(catalog, resourceId, 'vrm animation');
+      final path = (resource.native['vrmaPath'] as String?)?.trim();
+      return (path == null || path.isEmpty) ? null : path;
+    }
+
+    final idlePath = idle == null ? null : vrmaPathFor(idle!);
+
+    return {
+      'schemaVersion': 1,
+      'modelId':
+          'vrm_${sourceFingerprint.substring(0, sourceFingerprint.length.clamp(0, 12))}',
+      'label': label,
+      'runtimeVersion': catalog.runtimeVersion,
+      if (idlePath != null) 'idle': {'vrmaPath': idlePath},
+      'actions': {
+        for (final entry in actions.entries)
+          if (vrmaPathFor(entry.value.target) case final path?)
+            entry.key: {
+              'vrmaPath': path,
+              'description': entry.value.description,
+            },
+      },
+      'expressions': {
+        for (final entry in expressions.entries)
+          entry.key: _nativeText(
+            _resource(catalog, entry.value.target, entry.key),
+            'name',
+            'VRM expression',
+          ),
+      },
+      'lipSync': lipSync,
+      if (blink != null) 'blink': blink,
+    };
+  }
+
   void _checkCatalog(
     ModelResourceCatalog catalog, {
     ModelResourceFormat? expected,
@@ -451,6 +618,11 @@ Map<String, Object?> toLive2dManifest(
   ModelPerformanceMapping mapping,
   ModelResourceCatalog catalog,
 ) => mapping.toLive2dManifest(catalog);
+
+Map<String, Object?> toVrmManifest(
+  ModelPerformanceMapping mapping,
+  ModelResourceCatalog catalog,
+) => mapping.toVrmManifest(catalog);
 
 Map<String, ModelPerformanceBinding> _bindings(
   Object? value, {

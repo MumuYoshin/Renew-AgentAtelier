@@ -30,6 +30,7 @@ class MainActivity : FlutterActivity() {
     private var realtimePcmBridge: RealtimePcmBridge? = null
     private var companionStartedForActivity = false
     private var spine36Bridge: Spine36Bridge? = null
+    private var vrmBridge: VrmBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -37,6 +38,8 @@ class MainActivity : FlutterActivity() {
         realtimePcmBridge = RealtimePcmBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         spine36Bridge?.dispose()
         spine36Bridge = Spine36Bridge(this, flutterEngine)
+        vrmBridge?.dispose()
+        vrmBridge = VrmBridge(this, flutterEngine)
         companionRuntimeBridge?.dispose()
         companionRuntimeBridge = CompanionRuntimeBridge(
             this,
@@ -105,6 +108,8 @@ class MainActivity : FlutterActivity() {
         apkUpdateBridge = null
         spine36Bridge?.dispose()
         spine36Bridge = null
+        vrmBridge?.dispose()
+        vrmBridge = null
         companionRuntimeBridge?.dispose()
         companionRuntimeBridge = null
         cosyVoiceBridge?.dispose()

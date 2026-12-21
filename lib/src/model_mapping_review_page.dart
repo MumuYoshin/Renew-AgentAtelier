@@ -39,6 +39,17 @@ class _ModelMappingReviewPageState extends State<ModelMappingReviewPage> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.catalog.format == ModelResourceFormat.vrm) {
+      final mapping = ModelPerformanceMapping.defaultForVrm(widget.catalog);
+      _analyzed = true;
+      _mapping = mapping;
+      _editor.text = const JsonEncoder.withIndent('  ').convert(mapping.toJson());
+    }
+  }
+
+  @override
   void dispose() {
     _editor.dispose();
     super.dispose();

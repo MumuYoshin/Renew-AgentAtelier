@@ -563,13 +563,13 @@ void main() {
         _zip({'avatar.vrm': _vrmGlb()}),
         format: ModelResourceFormat.vrm,
       );
-      expect(catalog.runtimeSupported, isFalse);
+      expect(catalog.runtimeSupported, isTrue);
       expect(catalog.runtimeVersion, 'VRM 1.0');
       expect(catalog.resourceById('bone:hips')?.native['node'], 0);
       expect(catalog.resourceById('bone:head')?.native['node'], 1);
       expect(catalog.resourceById('expression:happy'), isNotNull);
       expect(catalog.resourceById('expression:smirk'), isNotNull);
-      expect(catalog.compatibilityIssues.single, contains('no VRM renderer'));
+      expect(catalog.compatibilityIssues, isEmpty);
     },
   );
 
@@ -583,6 +583,25 @@ void main() {
     expect(catalog.runtimeVersion, 'VRM 1.0');
     expect(catalog.resourceById('bone:hips'), isNotNull);
     expect(catalog.resourceById('expression:happy'), isNotNull);
+  });
+
+  test('VRM ZIP scans bundled .vrma animation files', () async {
+    final vrmZip = _zip({
+      'avatar/hero.vrm': _vrmGlb(),
+      'avatar/animations/idle_relaxed.vrma': utf8.encode('vrma-stub'),
+      'avatar/animations/wave_hand.vrma': utf8.encode('vrma-stub'),
+    });
+    final catalog = await inspectModelResources(
+      vrmZip,
+      format: ModelResourceFormat.vrm,
+    );
+    expect(catalog.entryFile, 'avatar/hero.vrm');
+    final idle = catalog.resourceById('animation:idle_relaxed');
+    final wave = catalog.resourceById('animation:wave_hand');
+    expect(idle, isNotNull);
+    expect(idle?.kind, ModelResourceKinds.animation);
+    expect(idle?.native['vrmaPath'], 'avatar/animations/idle_relaxed.vrma');
+    expect(wave, isNotNull);
   });
 
   test(

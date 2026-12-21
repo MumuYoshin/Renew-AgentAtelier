@@ -12,6 +12,7 @@ enum StageRenderFormat {
   imageSprite,
   live2d,
   spine,
+  vrm,
 }
 
 /// Semantic touch regions shared across image sprites, Live2D, and Spine.

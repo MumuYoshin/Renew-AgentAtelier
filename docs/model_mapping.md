@@ -22,7 +22,7 @@
 | Spine 4.2 JSON / binary | 动画、时长、骨骼、槽位、皮肤、约束等目录 | 原生 Spine 4.2；通用映射使用独立待机、动作、整脸表情与口型轨道 |
 | Spine 3.6 JSON | 动画、骨骼、槽位、皮肤等目录 | Android 使用离线 Spine 3.6 WebGL 运行库，支持待机、动作、表情、口型与暂停恢复；其他平台暂不开放导入 |
 | Live2D Cubism model3 | 动作组、动作、表情、已声明参数及已有 manifest | 现有 Cubism 播放端，使用生成的 performance.manifest.json |
-| VRM 0.x / 1.0 | 读取 humanoid、表情等扩展并生成映射 | 尚无 VRM 渲染器，显示兼容提示并禁用导入 |
+| VRM 0.x / 1.0 | 读取 humanoid、表情与可选 `.vrma` 动作，支持免 LLM 标准默认映射 | Android 离线 Three.js + three-vrm 渲染与 3D 镜头操控；Windows 暂显示兼容提示 |
 
 资源名称不足以证明动作含义时，LLM 应省略绑定并说明缺少的依据。编号动作不自动被当作拍手、抱臂或其他明确姿态。目录校验能证明资源存在，无法证明某个动作的视觉含义完全正确，仍需用户检查实际播放。
 

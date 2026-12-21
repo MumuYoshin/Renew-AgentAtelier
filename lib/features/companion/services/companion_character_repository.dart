@@ -94,6 +94,7 @@ class CompanionCharacterRepository {
   StageRenderFormat resolveStageFormat(CharacterAppearance? appearance) {
     if (appearance == null) return StageRenderFormat.none;
     if (appearance.isImageSprite) return StageRenderFormat.imageSprite;
+    if (appearance.isVrm) return StageRenderFormat.vrm;
     if (appearance.isLive2d) return StageRenderFormat.live2d;
     if (appearance.hasImportedSpine) return StageRenderFormat.spine;
     return StageRenderFormat.none;

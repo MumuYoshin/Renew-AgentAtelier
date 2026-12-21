@@ -58,6 +58,9 @@ import 'cold_start_wake_button.dart';
 import 'character_resource_behavior.dart';
 import 'character_lipsync.dart';
 import 'character_motion_dynamics.dart';
+import 'character_vrm_view.dart';
+import 'local_vrm_store.dart';
+import 'vrm_model_descriptor.dart';
 import 'character_motion_layers.dart';
 import 'character_motion_semantics.dart';
 import 'character_track_transition.dart';
@@ -358,6 +361,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool get _usesImageSprite =>
       _appearance.characterId == _activeCharacterId &&
       _appearance.isImageSprite;
+  bool get _usesVrm =>
+      _appearance.characterId == _activeCharacterId && _appearance.isVrm;
   bool get _usesMappedSpine =>
       _usesProtectedSpine && _appearance.rigProfile == 'generic_spine';
   MappedSpineCapabilities? _mappedSpine;
@@ -467,6 +472,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   int _live2dDescriptorRevision = 0;
   String? _live2dAction;
   int _live2dActionNonce = 0;
+  VrmModelDescriptor? _vrmDescriptor;
+  bool _vrmReady = false;
+  int _vrmDescriptorRevision = 0;
+  String? _vrmAction;
+  int _vrmActionNonce = 0;
   String? _cachedPerformancePose;
   CharacterExpression? _cachedPerformanceExpression;
   String? _cachedPerformanceIntensity;
@@ -959,6 +969,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _live2dReady = false;
       _live2dAction = null;
       _live2dActionNonce += 1;
+      _vrmDescriptor = null;
+      _vrmReady = false;
+      _vrmAction = null;
+      _vrmActionNonce += 1;
       _spineReady = false;
       _currentIdleAnimation = null;
       _postureState.reset();
@@ -1328,6 +1342,36 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           if (mapped != null)
             for (final name in mapped.expressions.keys) name: const ['normal'],
         },
+      );
+    }
+    if (_usesVrm) {
+      final descriptor = _vrmDescriptor;
+      if (descriptor == null || !_vrmReady) {
+        _cachedPerformancePromptContext = null;
+        return CharacterPerformancePromptContext(
+          appearanceId: _appearance.id,
+          posture: 'vrm',
+          revision: _vrmDescriptorRevision,
+          resourcesReady: false,
+          playableActionDescriptions: const {},
+        );
+      }
+      final actions = <String, String>{};
+      for (final entry in descriptor.actions.entries) {
+        actions[entry.key] = 'VRM 动作：${entry.value.description}。';
+      }
+      final expressions = <String, List<String>>{
+        for (final expression in descriptor.supportedExpressions)
+          expression.name: const ['weak', 'normal', 'strong'],
+      };
+      _cachedPerformancePromptContext = null;
+      return CharacterPerformancePromptContext(
+        appearanceId: _appearance.id,
+        posture: 'vrm',
+        revision: _vrmDescriptorRevision,
+        resourcesReady: true,
+        playableActionDescriptions: actions,
+        expressionIntensities: expressions,
       );
     }
     if (_usesLive2d) {
@@ -1980,7 +2024,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     _currentExpression = expression;
 
-    if (_usesLive2d || _usesMappedSpine) {
+    if (_usesLive2d || _usesMappedSpine || _usesVrm) {
       if (mounted) setState(() {});
       return;
     }
@@ -2971,7 +3015,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _applySpeechSegmentPerformance(RyzaPerformanceSegment segment) {
-    if (!_usesProtectedSpine && !_usesLive2d) return;
+    if (!_usesProtectedSpine && !_usesLive2d && !_usesVrm) return;
     if (segment.posture case final posture?) {
       if (_usesProtectedSpine) _selectPosture(posture);
     }
@@ -2991,6 +3035,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void _performSemanticAction(CharacterAction action) {
     if (_usesMappedSpine) {
       _performMappedSpineAction(action.name);
+      return;
+    }
+    if (_usesVrm) {
+      if (_vrmReady &&
+          action != CharacterAction.none &&
+          _vrmDescriptor?.actions.containsKey(action.name) == true) {
+        setState(() {
+          _vrmAction = action.name;
+          _vrmActionNonce += 1;
+        });
+      }
       return;
     }
     if (_usesLive2d) {
@@ -3016,6 +3071,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_usesMappedSpine) {
       final action = _mappedSpine?.actionForGroup(motionGroupId);
       if (action != null) _performMappedSpineAction(action);
+      return;
+    }
+    if (_usesVrm) {
+      if (_vrmReady &&
+          _vrmDescriptor?.actions.containsKey(motionGroupId) == true) {
+        setState(() {
+          _vrmAction = motionGroupId;
+          _vrmActionNonce += 1;
+        });
+      }
       return;
     }
     if (_usesLive2d) {
@@ -3415,7 +3480,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _applyStartupSleepFace() {
     final controller = _spineController;
-    if (!_spineReady || controller == null || _usesMappedSpine || _usesLive2d) {
+    if (!_spineReady ||
+        controller == null ||
+        _usesMappedSpine ||
+        _usesLive2d ||
+        _usesVrm) {
       return;
     }
     _idleTimer?.cancel();
@@ -5384,9 +5453,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             const Duration(seconds: 6),
           );
         }
-        if ((_usesProtectedSpine || _usesLive2d) &&
+        if ((_usesProtectedSpine || _usesLive2d || _usesVrm) &&
             segment.speaker == ChatSpeaker.ryza) {
-          if (segment.posture case final posture?) _selectPosture(posture);
+          if (segment.posture case final posture?) {
+            if (_usesProtectedSpine) _selectPosture(posture);
+          }
           if (segment.expression case final expression?) {
             _applyExpression(
               expression,
@@ -5407,7 +5478,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         } else {
           _stopSpeakingAnimation();
         }
-        if ((_usesProtectedSpine || _usesLive2d) &&
+        if ((_usesProtectedSpine || _usesLive2d || _usesVrm) &&
             segment.speaker == ChatSpeaker.ryza) {
           for (final id in segment.motionGroupIds.take(2)) {
             _performMotionGroupIntent(id);
@@ -7424,6 +7495,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           )
         else if (_usesLive2d)
           _buildLive2dCharacter()
+        else if (_usesVrm)
+          _buildVrmCharacter()
         else if (_usesImageSprite)
           _buildImageSpriteCharacter()
         else
@@ -7549,6 +7622,74 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onLoadFailed: (_) {
         if (!current()) return;
         setState(() => _live2dReady = false);
+        _modelCatalogRevision.value += 1;
+        widget.onCharacterLoadFailed?.call();
+      },
+    );
+  }
+
+  Widget _buildVrmCharacter() {
+    final appearanceId = _appearance.id;
+    final characterId = _activeCharacterId;
+    bool current() =>
+        mounted &&
+        characterId == _activeCharacterId &&
+        _appearance.id == appearanceId &&
+        _usesVrm;
+    final modelDirectory = _appearance.vrmModelDirectory;
+    final modelFileName = _appearance.vrmModelFileName;
+    if (modelDirectory == null || modelFileName == null) {
+      return _buildStaticPortrait();
+    }
+    return CharacterVrmView(
+      key: ValueKey('vrm:$_activeCharacterId:$modelDirectory:$modelFileName'),
+      modelDirectory: modelDirectory,
+      modelFileName: modelFileName,
+      manifestFileName: _appearance.vrmManifestFileName ?? 'vrm_manifest.json',
+      descriptor: _vrmDescriptor,
+      expression: _currentExpression,
+      action: _vrmAction,
+      actionNonce: _vrmActionNonce,
+      speaking: _isCharacterSpeaking,
+      speechEnergy: _currentSpeechEnergy,
+      speechEnergyProvider: _sampleMappedSpeechEnergy,
+      paused:
+          widget.pauseCharacterAnimation ||
+          !widget.pageActive ||
+          _lifecyclePaused,
+      onDescriptor: (descriptor) {
+        if (!current()) return;
+        if (!identical(_vrmDescriptor, descriptor)) {
+          setState(() {
+            _vrmDescriptor = descriptor;
+            _vrmDescriptorRevision += 1;
+          });
+          _modelCatalogRevision.value += 1;
+        }
+      },
+      onCameraChanged: (preset) {
+        if (!current()) return;
+        unawaited(
+          LocalVrmStore.instance.updateCameraPreset(
+            appearanceId,
+            characterId: characterId,
+            camera: preset,
+          ),
+        );
+      },
+      onTouch: (event) {
+        if (!current()) return;
+        widget.controller.stageController.handleTouch(event);
+      },
+      onReady: () {
+        if (!current()) return;
+        setState(() => _vrmReady = true);
+        _modelCatalogRevision.value += 1;
+        widget.onCharacterReady?.call();
+      },
+      onLoadFailed: (_) {
+        if (!current()) return;
+        setState(() => _vrmReady = false);
         _modelCatalogRevision.value += 1;
         widget.onCharacterLoadFailed?.call();
       },

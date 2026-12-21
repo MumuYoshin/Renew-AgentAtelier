@@ -16,6 +16,7 @@ import 'app_controller.dart';
 import 'character_appearance.dart';
 import 'local_skin_store.dart';
 import 'local_live2d_store.dart';
+import 'local_vrm_store.dart';
 import 'local_scene_store.dart';
 import 'model_resource_catalog.dart';
 import 'model_performance_mapping.dart';
@@ -57,11 +58,12 @@ class _SkinImportControlsState extends State<SkinImportControls> {
 
   Future<Uint8List?> _pick(
     String extension, {
+    List<String>? extensions,
     int maxBytes = maxSkinImportBytes,
   }) async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: [extension],
+      allowedExtensions: extensions ?? [extension],
     );
     if (result.isEmpty) return null;
     final selected = result.single;
@@ -105,7 +107,7 @@ class _SkinImportControlsState extends State<SkinImportControls> {
             'spine': 'Spine · ${t('AI 映射', 'AI mapping', 'AI マッピング')}',
             'live2d': 'Live2D · Cubism model3',
             'package': t('模型与数据 ZIP', 'Model and data ZIP', 'モデルとデータ ZIP'),
-            'vrm': 'VRM · ${t('分析模型', 'Analyze model', 'モデル解析')}',
+            'vrm': 'VRM · ${t('3D 模型 (.vrm / .zip)', '3D model (.vrm / .zip)', '3D モデル (.vrm / .zip)')}',
             'scene': t(
               '场景 / 座椅 Spine 包',
               'Scene / seat Spine package',
@@ -145,6 +147,7 @@ class _SkinImportControlsState extends State<SkinImportControls> {
     DecodedModelPackage? importedPackage;
     var bytes = await _pick(
       kind == 'vrm' ? 'vrm' : 'zip',
+      extensions: kind == 'vrm' ? const ['vrm', 'glb', 'zip'] : null,
       maxBytes: kind == 'package'
           ? ModelPackageStore.maxPackageBytes
           : kind == 'spine'
@@ -192,6 +195,23 @@ class _SkinImportControlsState extends State<SkinImportControls> {
         characterId: widget.characterId,
         manifestOverride: mapping.toLive2dManifest(catalog),
         performanceMapping: mappingBytes,
+      );
+      await _completeModelImport(model.id, importedPackage, format);
+      if (mounted) {
+        widget.onImported(
+          characterAppearanceById(model.id, characterId: widget.characterId),
+        );
+      }
+      return;
+    }
+    if (format == ModelResourceFormat.vrm) {
+      final model = await LocalVrmStore.instance.importPackage(
+        bytes,
+        characterId: widget.characterId,
+        manifest: mapping.toVrmManifest(catalog),
+        performanceMapping: mappingBytes,
+        sourceFingerprint: catalog.sourceFingerprint,
+        labelOverride: mapping.label,
       );
       await _completeModelImport(model.id, importedPackage, format);
       if (mounted) {
@@ -316,6 +336,11 @@ class _SkinImportControlsState extends State<SkinImportControls> {
       try {
         if (format == ModelResourceFormat.live2d) {
           await LocalLive2dStore.instance.removeImportedModel(
+            modelId,
+            characterId: widget.characterId,
+          );
+        } else if (format == ModelResourceFormat.vrm) {
+          await LocalVrmStore.instance.deleteModel(
             modelId,
             characterId: widget.characterId,
           );

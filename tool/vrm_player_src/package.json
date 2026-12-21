@@ -1,0 +1,17 @@
+{
+  "name": "openagentatelier-vrm-player",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Three.js + @pixiv/three-vrm player bundle for OpenAgentAtelier",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --minify --format=iife --target=es2020 --outfile=../../android/app/src/main/assets/vrm_player/vrm_bundle.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.4.0",
+    "@pixiv/three-vrm-animation": "^3.4.0",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

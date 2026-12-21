@@ -28,7 +28,7 @@
 | Spine 4.2 JSON / binary | 导入、映射与原生播放 |
 | Spine 3.6 JSON | Android 离线 WebGL 播放；其他平台及 3.6 binary 暂不支持 |
 | Live2D Cubism model3 | ZIP 导入、动作/表情映射和参数控制 |
-| VRM 0.x / 1.0 | 仅资源目录分析及映射接口，尚无渲染器，不能作为可播放模型导入 |
+| VRM 0.x / 1.0 | Android 离线 WebGL（Three.js + three-vrm）渲染，支持标准表情/口型自动映射、程序化待机、可选 VRMA 动作与 3D 镜头操控；Windows WebView2 规划中 |
 
 安装包不内置 Spine 或 Live2D 人物模型。不同模型的动作、嘴型与物理效果取决于自身资源和映射；通用模型不会自动获得原有专用模板的全部演出能力。
 

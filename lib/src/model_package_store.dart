@@ -910,7 +910,7 @@ class ModelPackageStore {
   }
 
   static void _validateFormat(Object? value) {
-    if (!const {'spine', 'live2d', 'vrm'}.contains(value)) {
+    if (!const {'spine', 'live2d', 'vrm', 'image_sprite'}.contains(value)) {
       throw const FormatException('Unsupported model package format.');
     }
   }

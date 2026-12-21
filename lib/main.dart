@@ -19,6 +19,7 @@ import 'src/companion_notification_permission.dart';
 import 'src/local_skin_store.dart';
 import 'src/local_live2d_store.dart';
 import 'src/local_scene_store.dart';
+import 'features/stage/services/local_image_sprite_store.dart';
 import 'src/character_appearance.dart';
 import 'src/character_loading_indicator.dart';
 import 'src/glass_ui.dart';
@@ -140,16 +141,17 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       }
       _updates?.dispose();
       _updates = updates;
+      await LocalSkinStore.instance.initialize();
+      await LocalLive2dStore.instance.initialize();
+      await LocalImageSpriteStore.instance.initialize();
+      await LocalSceneStore.instance.initialize();
+      registerLocalSkinAppearances();
       final controller = await AppController.load();
       RuntimeLog.instance.info(
         'Startup',
         '控制器恢復完成：累計 ${_bootstrapClock.elapsedMilliseconds}ms',
       );
       controller.startColdLaunchGreeting();
-      await LocalSkinStore.instance.initialize();
-      await LocalLive2dStore.instance.initialize();
-      await LocalSceneStore.instance.initialize();
-      registerLocalSkinAppearances();
       if (mounted) {
         _controller?.removeListener(_handleControllerChanged);
         controller.addListener(_handleControllerChanged);

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../src/character_expression.dart';
+import '../../../src/model_package_store.dart';
 import '../models/stage_models.dart';
 
 const maxImageSpriteArchiveBytes = 64 * 1024 * 1024;
@@ -22,13 +23,15 @@ const maxImageSpriteArchiveEntries = 256;
 /// 2. A folder of expression differential images (with optional `sprite_manifest.json`)
 /// 3. A ZIP archive containing expression differential images
 class LocalImageSpriteStore {
-  LocalImageSpriteStore._();
+  LocalImageSpriteStore._(this._packages);
 
   @visibleForTesting
-  factory LocalImageSpriteStore.forTesting() => LocalImageSpriteStore._();
+  factory LocalImageSpriteStore.forTesting({ModelPackageStore? packageStore}) =>
+      LocalImageSpriteStore._(packageStore ?? ModelPackageStore.forTesting());
 
-  static final instance = LocalImageSpriteStore._();
+  static final instance = LocalImageSpriteStore._(ModelPackageStore.instance);
 
+  final ModelPackageStore _packages;
   Directory? _root;
   Future<void>? _initializing;
   Future<void> _pending = Future<void>.value();
@@ -62,6 +65,7 @@ class LocalImageSpriteStore {
 
   Future<void> _initialize(Directory? storageDirectory) async {
     final support = storageDirectory ?? await getApplicationSupportDirectory();
+    await _packages.initialize(storageDirectory: support);
     final root = Directory('${support.path}/imported_sprites').absolute;
     await root.create(recursive: true);
 
@@ -80,6 +84,7 @@ class LocalImageSpriteStore {
             final packDir = Directory('${root.path}/${record.characterId}/${record.id}');
             final defaultFile = File('${packDir.path}/${record.defaultImageFile}');
             if (await defaultFile.exists()) {
+              await _ensurePackageForRecord(packDir, record);
               loaded.add(record);
             }
           } on Object {
@@ -93,6 +98,28 @@ class LocalImageSpriteStore {
       ..clear()
       ..addAll(loaded);
     _root = root;
+  }
+
+  Future<void> _ensurePackageForRecord(
+    Directory packDir,
+    _StoredSpritePack record,
+  ) async {
+    if (await _packages.exists(record.id)) return;
+    final files = <String, Uint8List>{};
+    await for (final entity in packDir.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = _basename(entity.path);
+      if (name.isEmpty || name.startsWith('.')) continue;
+      files[name] = await entity.readAsBytes();
+    }
+    if (files.isEmpty) return;
+    await _packages.ensureModel(
+      modelId: record.id,
+      format: 'image_sprite',
+      label: record.label,
+      ownerCharacterId: record.characterId,
+      files: files,
+    );
   }
 
   /// Imports a single portrait image as a ready-to-chat character sprite pack.
@@ -268,6 +295,7 @@ class LocalImageSpriteStore {
     if (await dir.exists()) {
       await dir.delete(recursive: true);
     }
+    await _packages.deleteModel(removed.id);
     return true;
   });
 
@@ -282,6 +310,7 @@ class LocalImageSpriteStore {
     final id = _generatePackId(safeCharacterId);
     final packDir = Directory('${root.path}/$safeCharacterId/$id');
     await packDir.create(recursive: true);
+    var packaged = false;
 
     try {
       for (final entry in files.entries) {
@@ -307,6 +336,15 @@ class LocalImageSpriteStore {
         max: 10.0,
       );
 
+      await _packages.ensureModel(
+        modelId: id,
+        format: 'image_sprite',
+        label: label,
+        ownerCharacterId: safeCharacterId,
+        files: files,
+      );
+      packaged = true;
+
       final record = _StoredSpritePack(
         id: id,
         characterId: safeCharacterId,
@@ -320,6 +358,9 @@ class LocalImageSpriteStore {
       await _persistIndex();
       return record.toPack(root);
     } on Object {
+      if (packaged) {
+        await _packages.deleteModel(id);
+      }
       if (await packDir.exists()) {
         await packDir.delete(recursive: true);
       }

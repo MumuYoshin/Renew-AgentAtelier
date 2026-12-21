@@ -7477,21 +7477,38 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         widget.pauseCharacterAnimation ||
         !widget.pageActive ||
         _lifecyclePaused;
-    if (stage.appearanceId != pack.id ||
-        stage.format != StageRenderFormat.imageSprite) {
-      stage.bindAppearance(
-        format: StageRenderFormat.imageSprite,
-        appearanceId: pack.id,
-        spritePack: pack,
-        supportedExpressions: pack.availableExpressions,
-        ready: true,
-      );
+    final expression = _currentExpression;
+    final speaking = _isCharacterSpeaking;
+    final energy = _currentSpeechEnergy;
+    final needsBind =
+        stage.appearanceId != pack.id ||
+        stage.format != StageRenderFormat.imageSprite;
+    final needsSync =
+        needsBind ||
+        stage.expression != expression ||
+        stage.paused != paused ||
+        stage.speaking != speaking ||
+        (speaking && (stage.speechEnergy - energy).abs() > 0.02);
+    if (needsSync) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (stage.appearanceId != pack.id ||
+            stage.format != StageRenderFormat.imageSprite) {
+          stage.bindAppearance(
+            format: StageRenderFormat.imageSprite,
+            appearanceId: pack.id,
+            spritePack: pack,
+            supportedExpressions: pack.availableExpressions,
+            ready: true,
+          );
+        }
+        if (stage.expression != expression) {
+          stage.setExpression(expression);
+        }
+        stage.setPaused(paused);
+        stage.setSpeaking(speaking, energy: energy);
+      });
     }
-    if (stage.expression != _currentExpression) {
-      stage.setExpression(_currentExpression);
-    }
-    stage.setPaused(paused);
-    stage.setSpeaking(_isCharacterSpeaking, energy: _currentSpeechEnergy);
 
     return ImageSpriteStageView(
       key: ValueKey('image-sprite-${pack.characterId}-${pack.id}'),

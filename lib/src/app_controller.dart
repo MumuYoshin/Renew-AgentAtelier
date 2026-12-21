@@ -1200,7 +1200,9 @@ class AppController extends ChangeNotifier {
   CharacterAppearance? _importedAppearance(String id) {
     for (final appearance in characterAppearances) {
       if (appearance.id == id &&
-          (appearance.isLive2d || appearance.hasImportedSpine)) {
+          (appearance.isLive2d ||
+              appearance.hasImportedSpine ||
+              appearance.isImageSprite)) {
         return appearance;
       }
     }
@@ -4658,6 +4660,7 @@ $japanesePunctuationRule
     try {
       ++_characterSwitchGeneration;
       await _activateModelScope(appearance);
+      syncStageAppearance();
       _changed();
       await flushModelSession();
     } on Object {

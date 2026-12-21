@@ -5,7 +5,12 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:renew_atelier/features/stage/stage.dart';
+import 'package:renew_atelier/src/app_controller.dart';
+import 'package:renew_atelier/src/character_appearance.dart';
 import 'package:renew_atelier/src/character_expression.dart';
+import 'package:renew_atelier/src/character_runtime_profile.dart';
+import 'package:renew_atelier/src/model_package_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Minimal valid 1x1 transparent PNG.
 final _samplePng = Uint8List.fromList([
@@ -18,6 +23,7 @@ final _samplePng = Uint8List.fromList([
 ]);
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDir;
 
   setUp(() async {
@@ -43,12 +49,13 @@ void main() {
     expect(inferExpressionFromFilename('portrait_01.png'), isNull);
   });
 
-  test('imports single portrait image and persists across reload', () async {
+  test('imports single portrait image, syncs ModelPackageStore, and persists across reload', () async {
     final sourceFile = File('${tempDir.path}/luna.png');
     await sourceFile.writeAsBytes(_samplePng);
 
     final storageDir = Directory('${tempDir.path}/storage');
-    final store = LocalImageSpriteStore.forTesting();
+    final packageStore = ModelPackageStore.forTesting();
+    final store = LocalImageSpriteStore.forTesting(packageStore: packageStore);
     await store.initialize(storageDirectory: storageDir);
 
     final pack = await store.importSingleImage(
@@ -62,17 +69,80 @@ void main() {
     expect(pack.hasMultipleExpressions, isFalse);
     expect(await File(pack.defaultImagePath).exists(), isTrue);
     expect(pack.resolvePathFor(CharacterExpression.happy), pack.defaultImagePath);
+    expect(await packageStore.exists(pack.id), isTrue);
+
+    // Simulate a legacy sprite imported before ModelPackageStore sync existed:
+    // delete its package and verify initialize() repairs it automatically.
+    await packageStore.deleteModel(pack.id);
+    expect(await packageStore.exists(pack.id), isFalse);
 
     // Reload from disk with a fresh store instance.
-    final reloaded = LocalImageSpriteStore.forTesting();
+    final reloadedPackages = ModelPackageStore.forTesting();
+    final reloaded = LocalImageSpriteStore.forTesting(
+      packageStore: reloadedPackages,
+    );
     await reloaded.initialize(storageDirectory: storageDir);
     expect(reloaded.packsFor('luna'), hasLength(1));
     expect(reloaded.byId(pack.id, characterId: 'luna')?.label, '露娜');
+    expect(await reloadedPackages.exists(pack.id), isTrue);
 
-    // Remove and verify cleanup.
+    // Remove and verify cleanup of both sprite directory and model package.
     expect(await reloaded.remove(id: pack.id, characterId: 'luna'), isTrue);
     expect(reloaded.packsFor('luna'), isEmpty);
     expect(await Directory(pack.directory).exists(), isFalse);
+    expect(await reloadedPackages.exists(pack.id), isFalse);
+  });
+
+  test('AppController activates imported image sprite without missing package error', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sourceFile = File('${tempDir.path}/companion.png');
+    await sourceFile.writeAsBytes(_samplePng);
+
+    final storageDir = Directory('${tempDir.path}/app_storage');
+    final packageStore = ModelPackageStore.forTesting();
+    final spriteStore = LocalImageSpriteStore.forTesting(
+      packageStore: packageStore,
+    );
+    await spriteStore.initialize(storageDirectory: storageDir);
+
+    final pack = await spriteStore.importSingleImage(
+      imageFile: sourceFile,
+      characterId: 'ryza',
+      label: '立繪測試',
+    );
+    characterAppearances.add(
+      CharacterAppearance(
+        id: pack.id,
+        characterId: pack.characterId,
+        label: pack.label,
+        description: '圖片立繪',
+        promptDescription: '圖片立繪角色',
+        assetName: pack.id,
+        animated: false,
+        idleAnimations: const [],
+        imageSpriteDirectory: pack.directory,
+      ),
+    );
+    addTearDown(
+      () => characterAppearances.removeWhere((item) => item.id == pack.id),
+    );
+
+    final controller = await AppController.load(modelPackages: packageStore);
+    addTearDown(controller.dispose);
+
+    await controller.setCharacterAppearance(pack.id);
+    expect(controller.activeModelId, pack.id);
+    expect(controller.selectedCharacterAppearanceId, pack.id);
+    expect(
+      controller.activeCharacterProfile.renderMode,
+      CharacterRenderMode.imageSprite,
+    );
+
+    // Verify cold-start restoration finds the image sprite scope cleanly.
+    final restored = await AppController.load(modelPackages: packageStore);
+    addTearDown(restored.dispose);
+    expect(restored.activeModelId, pack.id);
+    expect(restored.selectedCharacterAppearanceId, pack.id);
   });
 
   test('imports multi-expression differential folder with auto-inference and manifest', () async {

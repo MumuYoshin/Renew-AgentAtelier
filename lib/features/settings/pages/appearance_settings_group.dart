@@ -5,7 +5,9 @@ import '../../../src/app_identity.dart';
 import '../../../src/app_localization.dart';
 import '../../../src/app_theme.dart';
 import '../../../src/frame_rate_controller.dart';
+import '../widgets/atelier_settings_subpage.dart';
 import '../widgets/preferences_widgets.dart';
+import 'subpages/update_center_subpage.dart';
 
 /// Appearance & Ergonomics settings group:
 /// - Theme mode (System / Light / Dark / AMOLED Pure Black)
@@ -360,10 +362,19 @@ class AppearanceSettingsGroup extends StatelessWidget {
           title: lang.text('關於', 'About', 'アプリ情報'),
           children: [
             PreferencesRow(
+              key: const Key('settings_about_update_row'),
               leading: const Icon(Icons.info_outline_rounded),
               title: appDisplayName,
               subtitle: lang.text('版本 2.0.0', 'Version 2.0.0', 'バージョン 2.0.0'),
-              onTap: onOpenUpdateCenter,
+              onTap:
+                  onOpenUpdateCenter ??
+                  () => pushAtelierSettingsSubpage<void>(
+                    context: context,
+                    builder: (_) => UpdateCenterSubpage(
+                      language: lang,
+                      leftHanded: controller.leftHandedThumbMode,
+                    ),
+                  ),
             ),
           ],
         ),

@@ -16,12 +16,9 @@ import 'glass_ui.dart';
 import 'page_navigation.dart';
 import 'page_transition_surface.dart';
 import 'runtime_log.dart';
-import 'runtime_log_screen.dart';
-import 'settings_detail_page.dart';
 import 'soundscape_controller.dart';
 import '../features/companion/companion.dart';
 import '../features/settings/settings.dart';
-import 'update/update_center_page.dart';
 import 'update/update_dialog.dart';
 import 'update/update_runtime.dart';
 import 'update/update_models.dart';
@@ -366,28 +363,31 @@ class _AppShellState extends State<AppShell>
     }
     return switch (destination) {
       AppDestination.chat => const SizedBox.shrink(),
-      AppDestination.runtimeLogs => RuntimeLogScreen(
+      AppDestination.runtimeLogs => RuntimeLogsSubpage(
         key: _runtimeLogsKey,
         language: widget.controller.interfaceLanguage,
-        liquidGlass: false,
-        onMenuPressed: _openMenu,
+        leftHanded: widget.controller.leftHandedThumbMode,
+        onBack: _handleBack,
       ),
       AppDestination.settings => AtelierSettingsPage(
         controller: widget.controller,
         onClose: _handleBack,
         onRelaunchOnboarding: () => setState(() => _showOnboarding = true),
-        onOpenRuntimeLogs: () => _selectDestination(AppDestination.runtimeLogs),
-        onOpenUpdateCenter: _updates == null
-            ? null
-            : () => pushSettingsPage<void>(
-                context: context,
-                controller: widget.controller,
-                builder: (_) => UpdateCenterPage(
-                  runtime: _updates!,
-                  language: widget.controller.interfaceLanguage,
-                  liquidGlass: false,
-                ),
-              ),
+        onOpenRuntimeLogs: () => pushAtelierSettingsSubpage<void>(
+          context: context,
+          builder: (_) => RuntimeLogsSubpage(
+            language: widget.controller.interfaceLanguage,
+            leftHanded: widget.controller.leftHandedThumbMode,
+          ),
+        ),
+        onOpenUpdateCenter: () => pushAtelierSettingsSubpage<void>(
+          context: context,
+          builder: (_) => UpdateCenterSubpage(
+            runtime: _updates,
+            language: widget.controller.interfaceLanguage,
+            leftHanded: widget.controller.leftHandedThumbMode,
+          ),
+        ),
       ),
     };
   }

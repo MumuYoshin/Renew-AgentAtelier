@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
-import '../../../src/character_prompt_editor.dart';
-import '../../../src/personality/personality_editor_page.dart';
-import '../../../src/settings_detail_page.dart';
 import '../../companion/models/persona_presets.dart';
+import '../widgets/atelier_settings_subpage.dart';
 import '../widgets/preferences_widgets.dart';
+import 'subpages/character_prompt_subpage.dart';
+import 'subpages/personality_editor_subpage.dart';
 
 /// Companion & Persona settings group:
 /// - Active companion summary & quick persona preset switcher
@@ -228,10 +228,9 @@ class CompanionSettingsGroup extends StatelessWidget {
                   subtitle: controller.personalityEnabled
                       ? controller.personalityConfiguration.activeProfile.name
                       : lang.text('未啟用進階參數', 'Disabled', '無効'),
-                  onTap: () => pushSettingsPage<void>(
+                  onTap: () => pushAtelierSettingsSubpage<void>(
                     context: context,
-                    controller: controller,
-                    builder: (_) => PersonalityEditorPage(
+                    builder: (_) => PersonalityEditorSubpage(
                       controller: controller,
                       initialConfiguration: controller.personalityConfiguration,
                       onSave: controller.savePersonalityConfiguration,
@@ -245,15 +244,16 @@ class CompanionSettingsGroup extends StatelessWidget {
                   onChanged: controller.setCharacterPersonaInjectionEnabled,
                 ),
                 PreferencesRow(
+                  key: const Key('settings_character_prompt_row'),
                   leading: const Icon(Icons.edit_note_rounded),
                   title: lang.text('編輯人物設定提示詞', 'Edit Character Profile', 'キャラクター設定を編集'),
                   subtitle: controller.characterPersona.isEmpty
                       ? lang.text('目前使用預設設定', 'Using default', 'デフォルト設定')
                       : lang.text('目前使用自訂設定', 'Using custom', 'カスタム設定'),
-                  onTap: () => pushSettingsPage<void>(
+                  onTap: () => pushAtelierSettingsSubpage<void>(
                     context: context,
-                    controller: controller,
-                    builder: (_) => CharacterPromptEditor(controller: controller),
+                    builder: (_) =>
+                        CharacterPromptSubpage(controller: controller),
                   ),
                 ),
                 PreferencesSwitchRow(
@@ -263,15 +263,15 @@ class CompanionSettingsGroup extends StatelessWidget {
                   onChanged: controller.setWorldSettingInjectionEnabled,
                 ),
                 PreferencesRow(
+                  key: const Key('settings_world_book_row'),
                   leading: const Icon(Icons.edit_document),
                   title: lang.text('編輯世界書', 'Edit World Book', 'ワールドブックを編集'),
                   subtitle: controller.worldSetting.isEmpty
                       ? lang.text('目前使用預設設定', 'Using default', 'デフォルト設定')
                       : lang.text('目前使用自訂設定', 'Using custom', 'カスタム設定'),
-                  onTap: () => pushSettingsPage<void>(
+                  onTap: () => pushAtelierSettingsSubpage<void>(
                     context: context,
-                    controller: controller,
-                    builder: (_) => CharacterPromptEditor(
+                    builder: (_) => CharacterPromptSubpage(
                       controller: controller,
                       world: true,
                     ),

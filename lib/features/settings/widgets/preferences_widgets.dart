@@ -239,7 +239,7 @@ class _PreferencesExpandableRowState extends State<PreferencesExpandableRow> {
               ? CrossFadeState.showSecond
               : CrossFadeState.showFirst,
           firstChild: const SizedBox.shrink(),
-          secondChild: Container(
+          secondChild: Material(
             color: semantics.tonalElevated.withValues(alpha: 0.45),
             child: Column(
               mainAxisSize: MainAxisSize.min,

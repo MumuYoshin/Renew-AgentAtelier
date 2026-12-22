@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../src/ai_services.dart';
 import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
-import '../../../src/image_generation_settings_page.dart';
-import '../../../src/openai_settings_dialog.dart';
-import '../../../src/settings_detail_page.dart';
 import '../../companion/models/persona_presets.dart';
+import '../widgets/atelier_settings_subpage.dart';
 import '../widgets/preferences_widgets.dart';
+import 'subpages/image_generation_subpage.dart';
+import 'subpages/openai_slots_subpage.dart';
 
 /// AI & LLM Service settings group with 2-layer progressive disclosure:
 /// - Primary layer: Provider selection (OpenAI-compatible / Gemini) & quick
@@ -386,11 +386,10 @@ class _AiServiceSettingsGroupState extends State<AiServiceSettingsGroup> {
                     'Manage up to 3 endpoint & API key slots.',
                     '最大 3 つの接続先・API キースロットを管理します。',
                   ),
-                  onTap: () => pushSettingsPage<void>(
+                  onTap: () => pushAtelierSettingsSubpage<void>(
                     context: context,
-                    controller: controller,
                     builder: (_) =>
-                        OpenAiSettingsDialog(controller: controller),
+                        OpenAiSlotsSubpage(controller: controller),
                   ),
                 ),
                 PreferencesRow(
@@ -408,14 +407,13 @@ class _AiServiceSettingsGroupState extends State<AiServiceSettingsGroup> {
                     final apiKey =
                         await const SecretStore().readImageGenerationKey();
                     if (!context.mounted) return;
-                    await pushSettingsPage<void>(
+                    await pushAtelierSettingsSubpage<void>(
                       context: context,
-                      controller: controller,
-                      builder: (_) => ImageGenerationSettingsPage(
+                      builder: (_) => ImageGenerationSubpage(
                         initialConfig: controller.imageGeneration,
                         initialApiKey: apiKey,
                         language: lang,
-                        liquidGlass: false,
+                        leftHanded: controller.leftHandedThumbMode,
                         onSave: (config, key) async {
                           controller.configureImageGeneration(config);
                           await const SecretStore()

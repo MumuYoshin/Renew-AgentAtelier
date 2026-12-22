@@ -5,7 +5,6 @@ import '../../../app/platform_layout.dart';
 import '../../../core/theme/atelier_semantic_colors.dart';
 import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
-import '../../../src/settings_section.dart';
 import 'ai_service_settings_group.dart';
 import 'appearance_settings_group.dart';
 import 'companion_settings_group.dart';
@@ -38,8 +37,6 @@ class AtelierSettingsPage extends StatefulWidget {
     required this.onClose,
     this.initialCategory = AtelierSettingsCategory.appearance,
     this.onRelaunchOnboarding,
-    this.onOpenLegacyAdvancedSettings,
-    this.onOpenAdvancedSection,
     this.onOpenRuntimeLogs,
     this.onOpenUpdateCenter,
     this.shellModeOverride,
@@ -49,8 +46,6 @@ class AtelierSettingsPage extends StatefulWidget {
   final VoidCallback onClose;
   final AtelierSettingsCategory initialCategory;
   final VoidCallback? onRelaunchOnboarding;
-  final VoidCallback? onOpenLegacyAdvancedSettings;
-  final ValueChanged<SettingsSection>? onOpenAdvancedSection;
   final VoidCallback? onOpenRuntimeLogs;
   final VoidCallback? onOpenUpdateCenter;
   final AtelierShellMode? shellModeOverride;

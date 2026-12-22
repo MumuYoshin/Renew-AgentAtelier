@@ -4,7 +4,9 @@ import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
 import '../../../src/companion_runtime_settings.dart';
 import '../../../src/tts_spatial_settings.dart';
+import '../widgets/atelier_settings_subpage.dart';
 import '../widgets/preferences_widgets.dart';
+import 'subpages/runtime_logs_subpage.dart';
 
 /// Voice, ASMR & Activities settings group:
 /// - Online TTS toggle & streamlined provider selector (Fish REST / OpenAI)
@@ -197,12 +199,20 @@ class VoiceActivitySettingsGroup extends StatelessWidget {
                   value: controller.backgroundVoicePlayback,
                   onChanged: controller.setBackgroundVoicePlayback,
                 ),
-                if (onOpenRuntimeLogs != null)
-                  PreferencesRow(
-                    leading: const Icon(Icons.bug_report_outlined),
-                    title: lang.text('檢視運行日誌', 'View Runtime Logs', '実行ログを表示'),
-                    onTap: onOpenRuntimeLogs,
-                  ),
+                PreferencesRow(
+                  key: const Key('settings_runtime_logs_row'),
+                  leading: const Icon(Icons.bug_report_outlined),
+                  title: lang.text('檢視運行日誌', 'View Runtime Logs', '実行ログを表示'),
+                  onTap:
+                      onOpenRuntimeLogs ??
+                      () => pushAtelierSettingsSubpage<void>(
+                        context: context,
+                        builder: (_) => RuntimeLogsSubpage(
+                          language: lang,
+                          leftHanded: controller.leftHandedThumbMode,
+                        ),
+                      ),
+                ),
               ],
             ),
           ],

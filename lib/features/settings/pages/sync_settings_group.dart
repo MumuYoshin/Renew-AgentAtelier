@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import '../../../src/ai_services.dart';
 import '../../../src/app_controller.dart';
 import '../../../src/app_localization.dart';
-import '../../../src/conversation_collections_page.dart';
-import '../../../src/conversation_history_page.dart';
 import '../../../src/service_api_backup.dart';
-import '../../../src/settings_detail_page.dart';
 import '../../sync/sync.dart';
+import '../widgets/atelier_settings_subpage.dart';
 import '../widgets/preferences_widgets.dart';
+import 'subpages/conversation_collections_subpage.dart';
+import 'subpages/conversation_history_subpage.dart';
 
 /// Cross-platform Sync, Backup & Proactive Companion settings group following
 /// GNOME HIG two-layer progressive disclosure:
@@ -550,23 +550,24 @@ class _SyncSettingsGroupState extends State<SyncSettingsGroup> {
               onChanged: widget.controller.setLongTermMemoryEnabled,
             ),
             PreferencesRow(
+              key: const Key('settings_conversation_history_row'),
               leading: const Icon(Icons.history_outlined),
               title: lang.text('歷史對話瀏覽與搜尋', 'Conversation History', '会話履歴'),
-              onTap: () => pushSettingsPage<void>(
+              onTap: () => pushAtelierSettingsSubpage<void>(
                 context: context,
-                controller: widget.controller,
                 builder: (_) =>
-                    ConversationHistoryPage(controller: widget.controller),
+                    ConversationHistorySubpage(controller: widget.controller),
               ),
             ),
             PreferencesRow(
+              key: const Key('settings_conversation_collections_row'),
               leading: const Icon(Icons.collections_bookmark_outlined),
               title: lang.text('語音與文字收藏', 'Voice & Text Collections', 'お気に入り'),
-              onTap: () => pushSettingsPage<void>(
+              onTap: () => pushAtelierSettingsSubpage<void>(
                 context: context,
-                controller: widget.controller,
-                builder: (_) =>
-                    ConversationCollectionsPage(controller: widget.controller),
+                builder: (_) => ConversationCollectionsSubpage(
+                  controller: widget.controller,
+                ),
               ),
             ),
             PreferencesExpandableRow(

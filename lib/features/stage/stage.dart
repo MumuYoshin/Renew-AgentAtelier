@@ -2,4 +2,8 @@ export 'controllers/character_stage_controller.dart';
 export 'models/stage_models.dart';
 export 'models/stage_prompt_context.dart';
 export 'services/local_image_sprite_store.dart';
+export 'widgets/atelier_stage_canvas.dart';
 export 'widgets/image_sprite_stage_view.dart';
+export 'widgets/model_wardrobe_panel.dart';
+export 'widgets/resource_import_panel.dart';
+export 'widgets/scene_selector_panel.dart';

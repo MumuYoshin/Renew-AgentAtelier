@@ -44,6 +44,7 @@ class ThumbHubBar extends StatefulWidget {
     this.sendTooltip = '發送',
     this.hubTooltip = '主動作中樞',
     this.focusNode,
+    this.onAttachPressed,
   });
 
   final TextEditingController textController;
@@ -59,6 +60,7 @@ class ThumbHubBar extends StatefulWidget {
   final String sendTooltip;
   final String hubTooltip;
   final FocusNode? focusNode;
+  final VoidCallback? onAttachPressed;
 
   @override
   State<ThumbHubBar> createState() => _ThumbHubBarState();
@@ -117,6 +119,7 @@ class _ThumbHubBarState extends State<ThumbHubBar>
         hintText: widget.hintText,
         sendTooltip: widget.sendTooltip,
         onSend: widget.onSend,
+        onAttachPressed: widget.onAttachPressed,
       ),
     );
 
@@ -187,6 +190,7 @@ class _InputCapsule extends StatelessWidget {
     required this.sendTooltip,
     required this.onSend,
     this.focusNode,
+    this.onAttachPressed,
   });
 
   final double height;
@@ -196,6 +200,7 @@ class _InputCapsule extends StatelessWidget {
   final String hintText;
   final String sendTooltip;
   final VoidCallback onSend;
+  final VoidCallback? onAttachPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +216,18 @@ class _InputCapsule extends StatelessWidget {
         color: theme.colorScheme.primary,
       ),
     );
+
+    final attachButton = onAttachPressed == null
+        ? null
+        : IconButton(
+            key: const Key('thumb_capsule_attach_button'),
+            onPressed: onAttachPressed,
+            icon: Icon(
+              Icons.attach_file_rounded,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          );
 
     final textField = Expanded(
       child: TextField(
@@ -250,8 +267,8 @@ class _InputCapsule extends StatelessWidget {
           child: Row(
             // High-frequency send button always hugs the Hub FAB side.
             children: leftHanded
-                ? [sendButton, textField]
-                : [textField, sendButton],
+                ? [sendButton, textField, ?attachButton]
+                : [?attachButton, textField, sendButton],
           ),
         ),
       ),

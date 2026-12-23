@@ -35,6 +35,8 @@ class MobileThumbShell extends StatelessWidget {
     this.activityProgress,
     this.stageAtmosphere,
     this.focusNode,
+    this.composerAccessory,
+    this.onAttachPressed,
   });
 
   final OnionNavigationController navigation;
@@ -56,17 +58,22 @@ class MobileThumbShell extends StatelessWidget {
   final double? activityProgress;
   final StageAtmospherePreset? stageAtmosphere;
   final FocusNode? focusNode;
+  final Widget? composerAccessory;
+  final VoidCallback? onAttachPressed;
 
   String _overlayTitle(StageOverlayPanel panel) => switch (panel) {
-    StageOverlayPanel.wardrobe => language.text('換裝外觀', 'Wardrobe', '着せ替え'),
+    StageOverlayPanel.wardrobe => language.text('角色與外觀', 'Wardrobe', '着せ替え'),
     StageOverlayPanel.scene => language.text('切換場景', 'Scene', 'シーン'),
     StageOverlayPanel.characterSwitch =>
-      language.text('切換角色', 'Characters', 'キャラクター'),
+      language.text('角色與模型', 'Characters', 'キャラクター'),
     StageOverlayPanel.activities =>
       language.text('共同活動', 'Activities', 'アクティビティ'),
     StageOverlayPanel.asmr => language.text('ASMR 助眠', 'ASMR', 'ASMR'),
     StageOverlayPanel.imageGallery =>
       language.text('生圖相簿', 'Gallery', 'ギャラリー'),
+    StageOverlayPanel.saves => language.text('本地存檔槽', 'Local Saves', 'セーブデータ'),
+    StageOverlayPanel.importResources =>
+      language.text('導入立繪與模型', 'Import Resources', 'リソース導入'),
     StageOverlayPanel.none => '',
   };
 
@@ -83,9 +90,12 @@ class MobileThumbShell extends StatelessWidget {
         final hubActions = <ThumbHubAction>[
           ThumbHubAction(
             id: 'wardrobe',
-            label: language.text('換裝', 'Wardrobe', '着せ替え'),
+            label: language.text('角色與外觀', 'Wardrobe', '着せ替え'),
             icon: Icons.checkroom_rounded,
-            active: activePanel == StageOverlayPanel.wardrobe,
+            active:
+                activePanel == StageOverlayPanel.wardrobe ||
+                activePanel == StageOverlayPanel.characterSwitch ||
+                activePanel == StageOverlayPanel.importResources,
             onPressed: () =>
                 navigation.toggleOverlayPanel(StageOverlayPanel.wardrobe),
           ),
@@ -101,10 +111,20 @@ class MobileThumbShell extends StatelessWidget {
             id: 'activities',
             label: language.text('活動 / ASMR', 'Activities', 'アクティビティ'),
             icon: Icons.headphones_rounded,
-            active: activePanel == StageOverlayPanel.activities ||
+            active:
+                activePanel == StageOverlayPanel.activities ||
+                activePanel == StageOverlayPanel.imageGallery ||
                 navigation.hasActiveActivity,
             onPressed: () =>
                 navigation.toggleOverlayPanel(StageOverlayPanel.activities),
+          ),
+          ThumbHubAction(
+            id: 'saves',
+            label: language.text('存檔槽', 'Saves', 'セーブ'),
+            icon: Icons.save_outlined,
+            active: activePanel == StageOverlayPanel.saves,
+            onPressed: () =>
+                navigation.toggleOverlayPanel(StageOverlayPanel.saves),
           ),
           ThumbHubAction(
             id: 'history',
@@ -167,7 +187,21 @@ class MobileThumbShell extends StatelessWidget {
                     translationText: latestTranslation,
                     isStreaming: isStreaming,
                     onTapExpandHistory: navigation.toggleDialogueHistory,
-                    bottomInset: 96,
+                    bottomInset: composerAccessory != null ? 132 : 96,
+                  ),
+                ),
+
+              // Restore button when stage UI is hidden.
+              if (hideChrome)
+                Positioned(
+                  right: leftHanded ? null : 16,
+                  left: leftHanded ? 16 : null,
+                  bottom: MediaQuery.paddingOf(context).bottom + 16,
+                  child: IconButton.filledTonal(
+                    key: const Key('stage_restore_ui_btn'),
+                    tooltip: language.text('顯示介面', 'Show UI', 'UI を表示'),
+                    onPressed: () => navigation.setStageUiHidden(false),
+                    icon: const Icon(Icons.visibility_outlined),
                   ),
                 ),
 
@@ -207,10 +241,16 @@ class MobileThumbShell extends StatelessWidget {
                           onClose: navigation.closeOverlayPanel,
                           child: overlayBuilder(context, activePanel),
                         ),
+                      if (composerAccessory != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                          child: composerAccessory!,
+                        ),
                       ThumbHubBar(
                         textController: textController,
                         focusNode: focusNode,
                         onSend: onSend,
+                        onAttachPressed: onAttachPressed,
                         submenuOpen: navigation.submenuOpen,
                         onToggleSubmenu: navigation.toggleSubmenu,
                         hubActions: hubActions,

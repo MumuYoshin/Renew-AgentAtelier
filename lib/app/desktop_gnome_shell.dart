@@ -49,6 +49,8 @@ class DesktopGnomeShell extends StatelessWidget {
     this.isStreaming = false,
     this.stageAtmosphere,
     this.focusNode,
+    this.composerAccessory,
+    this.onAttachPressed,
   });
 
   final OnionNavigationController navigation;
@@ -68,17 +70,22 @@ class DesktopGnomeShell extends StatelessWidget {
   final bool isStreaming;
   final StageAtmospherePreset? stageAtmosphere;
   final FocusNode? focusNode;
+  final Widget? composerAccessory;
+  final VoidCallback? onAttachPressed;
 
   String _overlayTitle(StageOverlayPanel panel) => switch (panel) {
-    StageOverlayPanel.wardrobe => language.text('換裝外觀', 'Wardrobe', '着せ替え'),
+    StageOverlayPanel.wardrobe => language.text('角色與外觀', 'Wardrobe', '着せ替え'),
     StageOverlayPanel.scene => language.text('切換場景', 'Scene', 'シーン'),
     StageOverlayPanel.characterSwitch =>
-      language.text('切換角色', 'Characters', 'キャラクター'),
+      language.text('角色與模型', 'Characters', 'キャラクター'),
     StageOverlayPanel.activities =>
       language.text('共同活動', 'Activities', 'アクティビティ'),
     StageOverlayPanel.asmr => language.text('ASMR 助眠', 'ASMR', 'ASMR'),
     StageOverlayPanel.imageGallery =>
       language.text('生圖相簿', 'Gallery', 'ギャラリー'),
+    StageOverlayPanel.saves => language.text('本地存檔槽', 'Local Saves', 'セーブデータ'),
+    StageOverlayPanel.importResources =>
+      language.text('導入立繪與模型', 'Import Resources', 'リソース導入'),
     StageOverlayPanel.none => '',
   };
 
@@ -277,6 +284,23 @@ class DesktopGnomeShell extends StatelessWidget {
                       ),
                     ),
 
+                  // Restore button when stage UI is hidden
+                  if (navigation.stageUiHidden)
+                    Positioned(
+                      left: 16,
+                      bottom: 16,
+                      child: IconButton.filledTonal(
+                        key: const Key('stage_restore_ui_btn'),
+                        tooltip: language.text(
+                          '顯示介面 (Esc)',
+                          'Show UI (Esc)',
+                          'UI を表示 (Esc)',
+                        ),
+                        onPressed: () => navigation.setStageUiHidden(false),
+                        icon: const Icon(Icons.visibility_outlined),
+                      ),
+                    ),
+
                   // Subtitle + desktop centered composer bar
                   if (!navigation.stageUiHidden)
                     Positioned(
@@ -306,10 +330,16 @@ class DesktopGnomeShell extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                              if (composerAccessory != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: composerAccessory!,
+                                ),
                               _DesktopComposerBar(
                                 controller: textController,
                                 focusNode: focusNode,
                                 onSend: onSend,
+                                onAttachPressed: onAttachPressed,
                                 isBusy: isBusy || isStreaming,
                                 hintText: language.text(
                                   '輸入訊息，按 Enter 發送…',
@@ -443,19 +473,56 @@ class _DesktopSidebar extends StatelessWidget {
                     StageOverlayPanel.activities,
                   ),
                 ),
+                _SidebarNavItem(
+                  icon: Icons.photo_library_outlined,
+                  label: language.text('生圖相簿', 'Gallery', 'ギャラリー'),
+                  selected:
+                      navigation.overlayPanel == StageOverlayPanel.imageGallery,
+                  onTap: () => navigation.toggleOverlayPanel(
+                    StageOverlayPanel.imageGallery,
+                  ),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.save_outlined,
+                  label: language.text('本地存檔槽', 'Local Saves', 'セーブデータ'),
+                  selected: navigation.overlayPanel == StageOverlayPanel.saves,
+                  onTap: () =>
+                      navigation.toggleOverlayPanel(StageOverlayPanel.saves),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.upload_file_outlined,
+                  label: language.text('導入立繪 / 模型', 'Import', 'リソース導入'),
+                  selected:
+                      navigation.overlayPanel ==
+                      StageOverlayPanel.importResources,
+                  onTap: () => navigation.toggleOverlayPanel(
+                    StageOverlayPanel.importResources,
+                  ),
+                ),
               ],
             ),
           ),
           Divider(height: 1, color: semantics.subtleDivider),
           Padding(
-            padding: const EdgeInsets.all(10),
-            child: _SidebarNavItem(
-              key: const Key('desktop_sidebar_settings_btn'),
-              icon: Icons.tune_rounded,
-              label: language.text('系統設定', 'Settings', '設定'),
-              shortcut: 'Ctrl+,',
-              selected: navigation.settingsOpen,
-              onTap: onOpenSettings,
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SidebarNavItem(
+                  icon: Icons.visibility_off_outlined,
+                  label: language.text('隱藏介面', 'Hide UI', 'UI を隠す'),
+                  selected: false,
+                  onTap: () => navigation.setStageUiHidden(true),
+                ),
+                _SidebarNavItem(
+                  key: const Key('desktop_sidebar_settings_btn'),
+                  icon: Icons.tune_rounded,
+                  label: language.text('系統設定', 'Settings', '設定'),
+                  shortcut: 'Ctrl+,',
+                  selected: navigation.settingsOpen,
+                  onTap: onOpenSettings,
+                ),
+              ],
             ),
           ),
         ],
@@ -542,11 +609,13 @@ class _DesktopComposerBar extends StatelessWidget {
     required this.hintText,
     required this.sendTooltip,
     this.focusNode,
+    this.onAttachPressed,
   });
 
   final TextEditingController controller;
   final FocusNode? focusNode;
   final VoidCallback onSend;
+  final VoidCallback? onAttachPressed;
   final bool isBusy;
   final String hintText;
   final String sendTooltip;
@@ -560,9 +629,24 @@ class _DesktopComposerBar extends StatelessWidget {
       color: semantics.tonalElevated.withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(28),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
+        padding: EdgeInsets.fromLTRB(
+          onAttachPressed != null ? 8 : 18,
+          6,
+          8,
+          6,
+        ),
         child: Row(
           children: [
+            if (onAttachPressed != null)
+              IconButton(
+                key: const Key('desktop_composer_attach_btn'),
+                onPressed: onAttachPressed,
+                icon: Icon(
+                  Icons.attach_file_rounded,
+                  size: 20,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             Expanded(
               child: TextField(
                 key: const Key('desktop_composer_input'),

@@ -10,6 +10,8 @@ enum StageOverlayPanel {
   activities,
   asmr,
   imageGallery,
+  saves,
+  importResources,
 }
 
 /// Active companion activity mode shown via subtle ambient edge glow & hub ring

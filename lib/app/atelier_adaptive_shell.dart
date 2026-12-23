@@ -33,6 +33,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
     this.stageAtmosphere,
     this.focusNode,
     this.shellModeOverride,
+    this.composerAccessory,
+    this.onAttachPressed,
   });
 
   final OnionNavigationController navigation;
@@ -55,6 +57,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
   final StageAtmospherePreset? stageAtmosphere;
   final FocusNode? focusNode;
   final AtelierShellMode? shellModeOverride;
+  final Widget? composerAccessory;
+  final VoidCallback? onAttachPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +85,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
         isStreaming: isStreaming,
         stageAtmosphere: stageAtmosphere,
         focusNode: focusNode,
+        composerAccessory: composerAccessory,
+        onAttachPressed: onAttachPressed,
       ),
       AtelierShellMode.mobileThumbFirst => MobileThumbShell(
         navigation: navigation,
@@ -101,6 +107,8 @@ class AtelierAdaptiveShell extends StatelessWidget {
         activityProgress: activityProgress,
         stageAtmosphere: stageAtmosphere,
         focusNode: focusNode,
+        composerAccessory: composerAccessory,
+        onAttachPressed: onAttachPressed,
       ),
     };
   }

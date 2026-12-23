@@ -8,11 +8,11 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:spine_flutter/spine_flutter.dart' hide Color;
 
+import 'app/app.dart';
 import 'src/app_controller.dart';
 import 'src/app_identity.dart';
 import 'src/app_localization.dart';
 import 'src/app_theme.dart';
-import 'src/app_shell.dart';
 import 'src/runtime_log.dart';
 import 'src/android_companion_runtime.dart';
 import 'src/companion_notification_permission.dart';
@@ -22,7 +22,6 @@ import 'src/local_scene_store.dart';
 import 'features/stage/services/local_image_sprite_store.dart';
 import 'src/character_appearance.dart';
 import 'src/character_loading_indicator.dart';
-import 'src/glass_ui.dart';
 import 'src/update/update_runtime.dart';
 import 'src/update/resource_resolver.dart';
 
@@ -185,10 +184,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       title: appDisplayName,
       builder: (context, child) => DefaultAssetBundle(
         bundle: _resourceBundle,
-        child: GlassStyleScope(
-          enabled: controller?.liquidGlassChatUi ?? false,
-          child: child!,
-        ),
+        child: child!,
       ),
       theme: controller == null
           ? ThemeData.light()
@@ -223,7 +219,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
         fit: StackFit.expand,
         children: [
           if (controller != null)
-            AppShell(
+            AtelierRootShell(
               controller: controller,
               updateRuntime: _updates,
               startupUpdateCheckReady: _characterReady,
